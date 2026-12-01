@@ -119,30 +119,38 @@ export async function startFromRoutine(
 }
 
 /** Marks a set done (queues record_set) and starts the rest timer. Unmarking deletes it online. */
-export async function toggleSet(s: LiveSession, exIdx: number, setIdx: number, deviceId: string | null): Promise<LiveSession> {
+/**
+ * Marks a set done in two steps, so the screen can change at once: `next` is the session with the set
+ * done and the rest timer running; `persist` queues the set for the server (call it before saving
+ * `next`, so a crash in between never leaves a set shown as done that was never queued).
+ */
+export function markSetDone(s: LiveSession, exIdx: number, setIdx: number, deviceId: string | null): { next: LiveSession; persist: () => Promise<void> } {
   const ex = s.exercises[exIdx]!;
   const set = ex.sets[setIdx]!;
-  if (!set.done) {
-    if (set.reps == null || set.reps < 0) throw new KovaError('INVALID_INPUT', 'Indicá las repeticiones.');
-    const completedAt = new Date().toISOString();
-    await outbox.enqueue({
-      kind: 'record_set',
-      input: { id: set.id, session_exercise_id: ex.id, set_index: setIdx, weight_kg: set.w, reps: set.reps, completed_at: completedAt, device_id: deviceId },
-    });
-    const next = patchSet(s, exIdx, setIdx, { done: true, completedAt });
-    next.restEndsAt = new Date(Date.now() + ex.rest_s * 1000).toISOString();
-    next.restTotal = ex.rest_s;
-    await saveLive(next);
-    flush();
-    return next;
-  }
-  // Undo: the set may still be queued; flush first, then soft-delete on the server.
+  if (set.reps == null || set.reps < 0) throw new KovaError('INVALID_INPUT', 'Indicá las repeticiones.');
+  const completedAt = new Date().toISOString();
+  const next = patchSet(s, exIdx, setIdx, { done: true, completedAt });
+  next.restEndsAt = new Date(Date.now() + ex.rest_s * 1000).toISOString();
+  next.restTotal = ex.rest_s;
+  const input = { id: set.id, session_exercise_id: ex.id, set_index: setIdx, weight_kg: set.w, reps: set.reps, completed_at: completedAt, device_id: deviceId };
+  return {
+    next,
+    persist: async () => {
+      await outbox.enqueue({ kind: 'record_set', input });
+      flush();
+    },
+  };
+}
+
+/** Undoes a done set on the server: it may still be queued, so flush first, then soft-delete. */
+export async function unrecordSet(setId: string): Promise<void> {
   await outbox.flush().catch(() => undefined);
-  await kova.workouts.deleteSet(set.id);
-  // Re-recording needs a new id (the old one is now a tombstone).
-  const next = patchSet(s, exIdx, setIdx, { done: false, completedAt: undefined, id: newId() });
-  await saveLive(next);
-  return next;
+  await kova.workouts.deleteSet(setId);
+}
+
+/** The session with that set no longer done; re-recording needs a new id (the old one is a tombstone). */
+export function setUndone(s: LiveSession, exIdx: number, setIdx: number): LiveSession {
+  return patchSet(s, exIdx, setIdx, { done: false, completedAt: undefined, id: newId() });
 }
 
 export function patchSet(s: LiveSession, exIdx: number, setIdx: number, patch: Partial<LiveSet>): LiveSession {
