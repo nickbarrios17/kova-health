@@ -20,6 +20,12 @@ export interface NewsDay {
 
 export const NEWS: NewsDay[] = [
   {
+    date: '2026-12-01',
+    items: [
+      { title: 'Un toque, una serie', body: 'Si tocabas «Serie hecha» varias veces porque la app tardaba, se marcaban las series siguientes, y un segundo toque en la tilde la desmarcaba. Ahora la pantalla responde al instante y cada toque marca solo la serie que estabas viendo.', preview: true },
+    ],
+  },
+  {
     date: '2026-11-18',
     items: [
       { title: 'El coach de cualquier entreno', body: 'En Entrenar, tocá una sesión del historial y ves su coach: fatiga, cuándo subir peso, qué faltó en la semana y qué estirar. También sirve para lo que entrenás con el reloj.' },
