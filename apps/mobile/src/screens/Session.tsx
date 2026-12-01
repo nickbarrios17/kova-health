@@ -11,7 +11,7 @@ import { kova } from '../client';
 import { MannequinView } from '../MannequinView';
 import { useAsync } from '../useAsync';
 import { ExerciseDetail } from './ExerciseDetail';
-import { addSet, elapsedS, fillForward, saveLive, summarize, toggleSet, transition, type LiveSession, type Summary } from '../workout';
+import { addSet, elapsedS, fillForward, markSetDone, patchSet, saveLive, setUndone, summarize, transition, unrecordSet, type LiveSession, type Summary } from '../workout';
 import { ReportButton, useOpenReport, useReportTarget } from '../report';
 import { WorkoutCoachCard } from './WorkoutCoach';
 
@@ -103,9 +103,44 @@ export function Session({ live, setLive, onClose, onFinished }: {
   // Announce the rest timer every 30 s, not every second.
   const restAnnounce = Math.ceil(restLeft / 30) * 30;
 
+  // A tap acts on the set it was aimed at (the one on screen when it was drawn), at most once: a
+  // repeated tap on a slow phone used to mark the following sets too, or undo the one just marked.
+  // Marking changes the screen at once (rest timer, next set) and the save queues behind it.
+  const tapSet = (exIdx: number, j: number, wasDone: boolean) => {
+    const set = latest.current.exercises[exIdx]?.sets[j];
+    if (!set || set.done !== wasDone) return;
+    if (!wasDone) {
+      setError(null);
+      let m: ReturnType<typeof markSetDone>;
+      try {
+        m = markSetDone(latest.current, exIdx, j, deviceId);
+      } catch (e) {
+        setError(e instanceof KovaError ? e.message : 'Algo salió mal.');
+        return;
+      }
+      commit(m.next);
+      run(async () => {
+        try {
+          await m.persist();
+        } catch (e) {
+          commit(patchSet(latest.current, exIdx, j, { done: false, completedAt: undefined }));
+          throw e;
+        }
+        await saveLive(latest.current);
+      });
+      return;
+    }
+    run(async () => {
+      const s = latest.current.exercises[exIdx]?.sets[j];
+      if (!s?.done || s.id !== set.id) return;
+      await unrecordSet(s.id);
+      const next = setUndone(latest.current, exIdx, j);
+      commit(next);
+      await saveLive(next);
+    });
+  };
   const markNext = () => {
-    if (nextIdx < 0) return;
-    run(async () => { const cur = latest.current; const i = cur.exercises[cur.cur]!.sets.findIndex((x) => !x.done); if (i >= 0) commit(await toggleSet(cur, cur.cur, i, deviceId)); });
+    if (nextIdx >= 0) tapSet(live.cur, nextIdx, false);
   };
 
   return (
@@ -190,7 +225,7 @@ export function Session({ live, setLive, onClose, onFinished }: {
                   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: s.done, disabled: !!live.pausedAt }}
                     accessibilityLabel={s.done ? 'Serie ' + (j + 1) + ' hecha. Tocá para deshacer' : 'Marcar serie ' + (j + 1) + ' como hecha'}
                     disabled={!!live.pausedAt}
-                    onPress={() => run(async () => { const cur = latest.current; commit(await toggleSet(cur, cur.cur, j, deviceId)); })}
+                    onPress={() => tapSet(live.cur, j, s.done)}
                     style={{ width: 44, height: 44, marginLeft: 8, borderRadius: 12, borderWidth: queued ? 2 : 1,
                       borderColor: queued ? c.warn : s.done ? c.a700 : c.divider, backgroundColor: s.done ? c.a700 : 'transparent', alignItems: 'center', justifyContent: 'center', opacity: live.pausedAt ? 0.5 : 1 }}>
                     <Check size={18} weight="bold" color={s.done ? c.white : c.n500} />
@@ -224,8 +259,8 @@ export function Session({ live, setLive, onClose, onFinished }: {
                 <T size={34} w="semibold" style={{ lineHeight: 38 }} accessibilityRole="timer"
                   accessibilityLabel={'Descanso, quedan ' + restAnnounce + ' segundos'} accessibilityLiveRegion="none">{clock(restLeft)}</T>
               </View>
-              <Button variant="secondary" label="+15 s" onPress={() => update({ ...live, restEndsAt: new Date(Date.parse(live.restEndsAt!) + 15000).toISOString(), restTotal: live.restTotal + 15 })} style={{ marginRight: 8 }} />
-              <Button label="Saltar" onPress={() => update({ ...live, restEndsAt: null })} />
+              <Button variant="secondary" label="+15 s" onPress={() => { const cur = latest.current; if (cur.restEndsAt) update({ ...cur, restEndsAt: new Date(Date.parse(cur.restEndsAt) + 15000).toISOString(), restTotal: cur.restTotal + 15 }); }} style={{ marginRight: 8 }} />
+              <Button label="Saltar" onPress={() => update({ ...latest.current, restEndsAt: null })} />
             </Row>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track, overflow: 'hidden' }}>
               <View style={{ height: 6, borderRadius: 3, width: `${Math.min(100, (restLeft / Math.max(1, live.restTotal)) * 100)}%`, backgroundColor: c.accent }} />
