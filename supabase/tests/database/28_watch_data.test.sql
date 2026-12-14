@@ -2,7 +2,7 @@
 -- with the calories the watch measured; the rest of the watch's data is stored with its ranges.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, instance_id, aud, role, email) values
   ('22222222-2222-4222-8222-222222222222', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'reloj@test.local');
@@ -29,6 +29,18 @@ select results_eq($$ select workouts_completed, watch_workouts, watch_active_s, 
   $$ values (3, 2, 4500, 410::numeric, 1200) $$, 'three workouts: the run once (Kova), the gym session and the walk from the watch');
 select is(public.record_observations(jsonb_build_array(jsonb_build_object('metric', 'exercise_session', 'value', 55, 'start_at', '2026-11-12T13:00:00Z',
   'end_at', '2026-11-12T13:58:00Z', 'time_zone', 'UTC', 'source', 'health_connect', 'external_id', 'ex-1'))), 0, 're-syncing does not duplicate');
+-- Not workouts: a 25-min bike ride the watch detected by itself (a commute) and a 6-min session.
+select is(public.record_observations(jsonb_build_array(
+  jsonb_build_object('metric', 'exercise_session', 'value', 25, 'start_at', '2026-11-13T11:00:00Z', 'end_at', '2026-11-13T11:25:00Z',
+    'time_zone', 'America/Argentina/Buenos_Aires', 'source', 'health_connect', 'external_id', 'ex-auto',
+    'details', jsonb_build_object('exercise_type', 8, 'kcal', 120, 'auto', true)),
+  jsonb_build_object('metric', 'exercise_session', 'value', 6, 'start_at', '2026-11-13T20:00:00Z', 'end_at', '2026-11-13T20:06:00Z',
+    'time_zone', 'America/Argentina/Buenos_Aires', 'source', 'health_connect', 'external_id', 'ex-short',
+    'details', jsonb_build_object('exercise_type', 8, 'kcal', 30))
+)), 2, 'automatic and short watch sessions are stored');
+select results_eq($$ select workouts_completed, watch_workouts, watch_active_s, coalesce(watch_kcal, 0) from public.daily_summaries('2026-11-13', '2026-11-13') $$,
+  $$ values (0, 0, 0, 0::numeric) $$, 'sessions the watch detected by itself and sessions under 10 min are not workouts');
+
 select throws_ok($$ select public.record_observations(jsonb_build_array(jsonb_build_object('metric', 'exercise_session', 'value', 30,
   'start_at', '2026-11-12T10:00:00Z', 'time_zone', 'UTC', 'external_id', 'ex-x'))) $$, '23514', null, 'a workout needs its end');
 

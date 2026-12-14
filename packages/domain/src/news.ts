@@ -20,6 +20,12 @@ export interface NewsDay {
 
 export const NEWS: NewsDay[] = [
   {
+    date: '2026-12-13',
+    items: [
+      { title: 'Los trayectos no son entrenos', body: 'Los recorridos que el reloj detecta solo (por ejemplo, en bici de casa al trabajo) y las sesiones de menos de 10 minutos ya no cuentan como entreno ni suman calorías a tu meta. En «Del reloj» siguen apareciendo, marcados como que no cuentan.', preview: true },
+    ],
+  },
+  {
     date: '2026-12-01',
     items: [
       { title: 'Un toque, una serie', body: 'Si tocabas «Serie hecha» varias veces porque la app tardaba, se marcaban las series siguientes, y un segundo toque en la tilde la desmarcaba. Ahora la pantalla responde al instante y cada toque marca solo la serie que estabas viendo.' },
