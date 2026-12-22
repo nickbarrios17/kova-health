@@ -210,6 +210,8 @@ export async function sync(timeZone: string, deviceId: string | null, days = 7):
         details: {
           exercise_type: r.exerciseType, ...(r.title ? { title: r.title.slice(0, 80) } : {}),
           ...(kcal > 0 ? { kcal: Math.round(Math.min(kcal, 10_000)) } : {}), ...(fromTotal ? { kcal_from_total: true } : {}),
+          // Detected by the watch on its own (RECORDING_METHOD_AUTOMATICALLY_RECORDED): not a workout.
+          ...(r.metadata?.recordingMethod === 2 ? { auto: true } : {}),
         },
         ...base(r.metadata),
       });

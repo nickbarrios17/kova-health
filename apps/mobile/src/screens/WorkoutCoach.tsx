@@ -3,7 +3,7 @@
  * (with catalog exercises), stretches for what you trained and a warm-up for next time. Rules from
  * packages/domain/src/workoutCoach.ts, no AI: every tip has a «¿Por qué?» with your numbers.
  */
-import { addDays, dayMonth, dur, exerciseName, exerciseTypeMuscles, setsPerMuscle, stretchesFor, workoutCoach, type CoachTip } from '@kova/domain';
+import { addDays, countsAsWorkout, dayMonth, dur, exerciseName, exerciseTypeMuscles, setsPerMuscle, stretchesFor, workoutCoach, type CoachTip } from '@kova/domain';
 import { Barbell, Fire, Lightbulb, PersonSimpleTaiChi, TrendUp, Warning, X } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
@@ -151,7 +151,7 @@ export function TodayStretchCard({ today }: { today: string }) {
   const q = useAsync(async () => {
     const [sessions, watch, { muscles }] = await Promise.all([
       kova.workouts.summaries(10) as Promise<Array<Record<string, unknown>>>,
-      kova.health.watchWorkouts(today).catch(() => []),
+      kova.health.watchWorkouts(today).then((ws) => ws.filter((w) => countsAsWorkout(Number(w.value), w.details))).catch(() => []),
       loadMuscles(),
     ]);
     const todays = sessions.filter((s) => s.status === 'completed' && String(s.local_date) === today);
