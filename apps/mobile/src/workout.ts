@@ -5,6 +5,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { localDate, newId, KovaError } from '@kova/domain';
+import { resendSession } from '@kova/api-client';
 import { outbox, kova } from './client';
 
 export interface LiveSet {
@@ -39,6 +40,9 @@ export interface LiveSession {
   exercises: LiveExercise[];
   restEndsAt: string | null;
   restTotal: number;
+  routineId?: string; // absent in sessions started before
+  /** Sent without routine and device: the server did not know one of them. */
+  noRefs?: boolean;
 }
 
 const KEY = 'kova:live-session';
@@ -112,13 +116,33 @@ export async function startFromRoutine(
       }),
     },
   });
-  const s: LiveSession = { id, name: routine.name, startedAt, pausedAt: null, pausedS: 0, cur: 0, exercises, restEndsAt: null, restTotal: 0 };
+  const s: LiveSession = { id, name: routine.name, startedAt, pausedAt: null, pausedS: 0, cur: 0, exercises, restEndsAt: null, restTotal: 0, routineId: routine.id };
   await saveLive(s);
   flush();
   return s;
 }
 
-/** Marks a set done (queues record_set) and starts the rest timer. Unmarking deletes it online. */
+const setInput = (ex: LiveExercise, set: LiveSet, setIdx: number, deviceId: string | null) => ({
+  id: set.id, session_exercise_id: ex.id, set_index: setIdx, weight_kg: set.w, reps: set.reps, completed_at: set.completedAt, device_id: deviceId,
+});
+
+/** Sends the whole session again, with every done set (the server does not have it: docs/sync.md). */
+export async function resendLive(s: LiveSession, deviceId: string | null, timeZone: string): Promise<void> {
+  const device = s.noRefs ? null : deviceId;
+  await resendSession(
+    outbox,
+    {
+      id: s.id, routine_id: s.noRefs ? null : s.routineId ?? null, name: s.name, started_at: s.startedAt, time_zone: timeZone, device_id: device,
+      exercises: s.exercises.map((e, position) => ({
+        id: e.id, exercise_id: e.exercise_id, position, planned_sets: e.plannedSets ?? null,
+        planned_reps_min: e.targetMin ?? null, planned_reps_max: e.targetMax ?? null, planned_rest_s: e.rest_s,
+      })),
+    },
+    s.exercises.flatMap((e) => e.sets.flatMap((x, j) => (x.done ? [setInput(e, x, j, device)] : []))),
+  );
+  await outbox.flush();
+}
+
 /**
  * Marks a set done in two steps, so the screen can change at once: `next` is the session with the set
  * done and the rest timer running; `persist` queues the set for the server (call it before saving
@@ -132,7 +156,7 @@ export function markSetDone(s: LiveSession, exIdx: number, setIdx: number, devic
   const next = patchSet(s, exIdx, setIdx, { done: true, completedAt });
   next.restEndsAt = new Date(Date.now() + ex.rest_s * 1000).toISOString();
   next.restTotal = ex.rest_s;
-  const input = { id: set.id, session_exercise_id: ex.id, set_index: setIdx, weight_kg: set.w, reps: set.reps, completed_at: completedAt, device_id: deviceId };
+  const input = setInput(ex, { ...set, completedAt }, setIdx, s.noRefs ? null : deviceId);
   return {
     next,
     persist: async () => {
