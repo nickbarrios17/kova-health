@@ -19,6 +19,18 @@ const EXERCISE: Record<number, string> = {
 export const exerciseName = (type: number | null | undefined, title?: string | null) =>
   title?.trim() || EXERCISE[type ?? 0] || 'Entrenamiento';
 
+/** Shortest watch session that counts as a workout, in minutes. */
+export const MIN_WATCH_WORKOUT_MIN = 10;
+
+/**
+ * Whether a session from the watch counts as a workout: not when the watch recorded it by itself (a
+ * short bike ride to work, a walk: details.auto) nor when it lasted under 10 minutes. The same rule as
+ * private.counts_as_workout in the database, which keeps them out of the day's workouts and calories.
+ */
+export function countsAsWorkout(minutes: number, details: Record<string, unknown> | null | undefined): boolean {
+  return details?.auto !== true && minutes >= MIN_WATCH_WORKOUT_MIN;
+}
+
 export interface WatchValue { metric: string; value: number; extra: Record<string, unknown> | null; at: string }
 
 /** Label, how it reads and whether it is the day's total (vs. the latest reading). In display order. */

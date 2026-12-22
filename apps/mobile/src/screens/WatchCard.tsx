@@ -4,7 +4,7 @@
  * Hidden when there is nothing.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { exerciseName, nf, watchRows } from '@kova/domain';
+import { countsAsWorkout, exerciseName, MIN_WATCH_WORKOUT_MIN, nf, watchRows } from '@kova/domain';
 import { Watch } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
@@ -69,16 +69,19 @@ export function WatchCard({ today, onSynced }: { today: string; onSynced?: () =>
         <View style={{ gap: 6 }}>
           {workouts.map((w) => {
             const kcal = typeof w.details.kcal === 'number' ? w.details.kcal : null;
+            const counts = countsAsWorkout(Number(w.value), w.details);
+            const why = w.details.auto === true ? 'Detectado solo por el reloj' : 'Menos de ' + MIN_WATCH_WORKOUT_MIN + ' min';
             return (
               <Row key={w.id} style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                  <T size={15} w="medium">{exerciseName(Number(w.details.exercise_type), typeof w.details.title === 'string' ? w.details.title : null)}</T>
+                  <T size={15} w="medium" color={counts ? c.text : c.n400}>{exerciseName(Number(w.details.exercise_type), typeof w.details.title === 'string' ? w.details.title : null)}</T>
                   <T size={12} color={c.n400}>{hhmm(w.start_at)} · {nf(Number(w.value), 0)} min{kcal != null ? ' · ' + nf(kcal, 0) + ' kcal' + (w.details.kcal_from_total ? ' (aprox.)' : '') : ''}</T>
+                  {counts ? null : <T size={12} color={c.n500}>{why} · no cuenta como entreno</T>}
                 </View>
               </Row>
             );
           })}
-          <T size={12} color={c.n500}>Cuentan como entreno y suman a tu meta de calorías de hoy.</T>
+          <T size={12} color={c.n500}>Los que iniciaste vos en el reloj y duran {MIN_WATCH_WORKOUT_MIN} min o más cuentan como entreno y suman a tu meta de calorías de hoy. Los trayectos que el reloj detecta solo, no.</T>
         </View>
       ) : null}
       {rows.length ? (
