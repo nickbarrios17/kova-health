@@ -23,7 +23,7 @@ export const NEWS: NewsDay[] = [
     date: '2026-12-22',
     items: [
       { title: 'Series que decían «No se encontró»', body: 'Si había quedado otra sesión abierta, por ejemplo en el reloj, las series nuevas no se podían guardar. Ahora la app te avisa en el momento, elegís con cuál seguir y se guarda todo lo que ya habías marcado.' },
-      { title: 'Los trayectos no son entrenos', body: 'Los recorridos que el reloj detecta solo (por ejemplo, en bici de casa al trabajo) y las sesiones de menos de 10 minutos ya no cuentan como entreno ni suman calorías a tu meta. En «Del reloj» siguen apareciendo, marcados como que no cuentan.', preview: true },
+      { title: 'Los trayectos no son entrenos', body: 'Los recorridos que el reloj detecta solo (por ejemplo, en bici de casa al trabajo) y las sesiones de menos de 10 minutos ya no cuentan como entreno ni suman calorías a tu meta. En «Del reloj» siguen apareciendo, marcados como que no cuentan.' },
     ],
   },
   {
