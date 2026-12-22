@@ -49,7 +49,8 @@ Supabase Realtime can later push "something changed" hints, so the web shows the
 
 | Situation | Resolution |
 | --- | --- |
-| Phone and watch both start a workout | Partial unique index: the second `start_session` fails `ACTIVE_SESSION_EXISTS`. The client calls `workouts.active()` and joins the existing session. |
+| Phone and watch both start a workout | Partial unique index: the second `start_session` fails `ACTIVE_SESSION_EXISTS`. The phone asks, also inside the session screen: abandon the other one and send this one whole, or drop this one. |
+| The server does not have the session on the phone (its start was refused or discarded) | Its sets fail `NOT_FOUND`. The phone resends the whole session from its local copy: start, done sets, pauses (`resendSession`; same ids, so nothing is duplicated). If it is still not found, once more without `routine_id` and `device_id`. |
 | Two devices record different sets | Both kept (append-only by id). `set_index` is display order only. |
 | Same set sent twice | One row (id). |
 | Pause from the watch arrives after "complete" from the phone | `INVALID_TRANSITION` → entry `failed`. The session stays completed (terminal states are final). |

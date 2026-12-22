@@ -3,12 +3,14 @@
  * «Todo enviado» notice. Reads the existing outbox only; retries are never shown.
  */
 import { safeMessage, type ErrorCode } from '@kova/domain';
-import type { OutboxEntry } from '@kova/api-client';
+import { failedOfSession, sessionTrouble, type OutboxEntry } from '@kova/api-client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 import { kova, outbox } from './client';
+import { useSession } from './session';
 import { c } from './theme';
 import { Banner, Button, Row, Sheet, T, useReduceMotion } from './ui';
+import { resendLive, type LiveSession } from './workout';
 
 export interface SyncState {
   pending: number;
@@ -192,47 +194,71 @@ export function SyncBanners({ during }: { during?: 'session' }) {
 }
 
 /**
- * Another device already has a session open (ACTIVE_SESSION_EXISTS on this phone's start): keep
- * the watch's, or abandon it and keep this one. Uses workouts.active() and the existing transition.
+ * Another session is already open on the server (ACTIVE_SESSION_EXISTS on this phone's start): drop
+ * this one, or abandon the other and send this one whole. Shown inside the session too: until it is
+ * solved the server refuses every set.
  */
-export function SessionConflict({ live, onDropLocal }: { live: { id: string; exercises: Array<{ id: string }> } | null; onDropLocal: () => void }) {
+export function SessionConflict({ live, onDropLocal }: { live: LiveSession | null; onDropLocal: () => void }) {
   const s = useSync();
+  const { prefs, deviceId } = useSession();
   const [busy, setBusy] = useState(false);
-  const start = live ? s.failed.find((e) => e.op.kind === 'start_session' && e.op.input.id === live.id && e.error === 'ACTIVE_SESSION_EXISTS') : undefined;
-  if (!live || !start) return null;
-  const exIds = new Set(live.exercises.map((x) => x.id));
-  const related = s.failed.filter((e) =>
-    (e.op.kind === 'start_session' && e.op.input.id === live.id)
-    || (e.op.kind === 'transition_session' && e.op.input.id === live.id)
-    || (e.op.kind === 'record_set' && exIds.has(e.op.input.session_exercise_id)));
+  const [error, setError] = useState(false);
+  if (!live || sessionTrouble(s.failed, live) !== 'conflict') return null;
+  const done = live.exercises.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
 
-  const keepWatch = async () => {
+  const dropThis = async () => {
     setBusy(true);
-    for (const e of related) await outbox.discard(e.id).catch(() => undefined);
+    for (const e of failedOfSession(s.failed, live)) await outbox.discard(e.id).catch(() => undefined);
     setBusy(false);
     onDropLocal();
   };
   const keepHere = async () => {
     setBusy(true);
+    setError(false);
     try {
       const other = await kova.workouts.active();
       if (other && other.id !== live.id) await kova.workouts.transition({ id: other.id, action: 'abandon', at: new Date().toISOString() });
-      await outbox.retry(related.map((e) => e.id));
-      await outbox.flush();
+      await resendLive(live, deviceId, prefs!.time_zone);
     } catch {
       // Still offline or refused: the entries stay failed and the dialog stays.
+      setError(true);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Sheet visible onClose={() => undefined} title="Ya tenés una sesión en curso">
-      <T size={14} color={c.n400}>Empezaste una sesión en otro dispositivo, como el reloj. Elegí con cuál seguir.</T>
+    <Sheet visible onClose={() => undefined} title="Quedó otra sesión abierta">
+      <T size={14} color={c.n400}>
+        Hay una sesión sin terminar, de otro dispositivo (como el reloj) o de otro día. Hasta que elijas, esta no se puede guardar.
+        {done ? ' Si seguís con esta, también se guarda lo que ya hiciste (' + label('record_set', done) + ').' : ''}
+      </T>
+      {error ? <Banner tone="crit" text="No se pudo. Revisá tu conexión e intentalo de nuevo." /> : null}
       <View style={{ gap: 8, marginTop: 8 }}>
-        <Button large label="Continuar la del reloj" onPress={keepWatch} busy={busy} />
-        <Button variant="secondary" label="Abandonar la del reloj y seguir acá" onPress={keepHere} disabled={busy} />
+        <Button large label="Seguir con esta y cerrar la otra" onPress={keepHere} busy={busy} />
+        <Button variant="secondary" label={done ? 'Descartar esta (' + label('record_set', done) + ')' : 'Descartar esta y seguir con la otra'} onPress={dropThis} disabled={busy} />
       </View>
     </Sheet>
   );
+}
+
+/**
+ * The server does not have the session on screen (its start was refused or discarded) and refuses its
+ * sets with NOT_FOUND: send it again, whole. If that is not enough, once more without the routine and
+ * the device, which may be what it does not find. `onUpdate` saves the session before the second try.
+ */
+export function useResendMissing(live: LiveSession, onUpdate: (s: LiveSession) => void) {
+  const { failed } = useSync();
+  const { prefs, deviceId } = useSession();
+  const tries = useRef(0);
+  const busy = useRef(false);
+  const missing = sessionTrouble(failed, live) === 'missing';
+  useEffect(() => {
+    if (!missing || busy.current || tries.current >= 2) return;
+    busy.current = true;
+    tries.current++;
+    const s: LiveSession = tries.current === 2 ? { ...live, noRefs: true } : live;
+    if (s !== live) onUpdate(s);
+    resendLive(s, deviceId, prefs!.time_zone).catch(() => undefined).finally(() => { busy.current = false; });
+  }, [missing, failed, live, deviceId, prefs, onUpdate]);
 }
