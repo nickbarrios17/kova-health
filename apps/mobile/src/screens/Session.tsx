@@ -6,12 +6,13 @@ import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSession } from '../session';
 import { c, font, rad } from '../theme';
 import { Banner, Button, Card, Confirm, Notice, Row, Seg, T } from '../ui';
-import { SyncBanners, useSync } from '../sync';
-import { kova } from '../client';
+import { SessionConflict, SyncBanners, useResendMissing, useSync } from '../sync';
+import { sessionTrouble } from '@kova/api-client';
+import { kova, outbox } from '../client';
 import { MannequinView } from '../MannequinView';
 import { useAsync } from '../useAsync';
 import { ExerciseDetail } from './ExerciseDetail';
-import { addSet, elapsedS, fillForward, markSetDone, patchSet, saveLive, setUndone, summarize, transition, unrecordSet, type LiveSession, type Summary } from '../workout';
+import { addSet, elapsedS, fillForward, markSetDone, patchSet, resendLive, saveLive, setUndone, summarize, transition, unrecordSet, type LiveSession, type Summary } from '../workout';
 import { ReportButton, useOpenReport, useReportTarget } from '../report';
 import { WorkoutCoachCard } from './WorkoutCoach';
 
@@ -69,6 +70,8 @@ export function Session({ live, setLive, onClose, onFinished }: {
     commit(s);
     saveLive(s).catch(() => undefined);
   };
+  // Only the flag: `latest` may already have newer sets than the session the hook saw.
+  useResendMissing(live, (s) => update({ ...latest.current, noRefs: s.noRefs }));
   const run = (fn: () => Promise<void>) => {
     setError(null);
     const next = chain.current.then(fn).catch((e) => {
@@ -85,6 +88,12 @@ export function Session({ live, setLive, onClose, onFinished }: {
     const cur = latest.current;
     const done = cur.exercises.some((e) => e.sets.some((x) => x.done));
     const sum = summarize(cur, prefs!.time_zone);
+    // Finishing drops this phone's copy: first make sure the server is not refusing the session.
+    if (done) {
+      const trouble = async () => sessionTrouble(await outbox.entries(), cur);
+      if ((await trouble()) === 'missing') await resendLive(cur, deviceId, prefs!.time_zone);
+      if ((await trouble()) === 'conflict') return; // SessionConflict asks what to do
+    }
     await transition(cur, done ? 'complete' : 'abandon');
     setLive(null);
     if (done) onFinished(sum);
@@ -278,6 +287,7 @@ export function Session({ live, setLive, onClose, onFinished }: {
         )}
       </View>
 
+      <SessionConflict live={live} onDropLocal={() => { saveLive(null).catch(() => undefined); setLive(null); onClose(); }} />
       <ExerciseDetail exerciseId={howTo ? ex.exercise_id : null} name={ex.name} onClose={() => setHowTo(false)} />
       <Confirm
         visible={confirming}

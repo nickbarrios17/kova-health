@@ -20,6 +20,12 @@ export interface NewsDay {
 
 export const NEWS: NewsDay[] = [
   {
+    date: '2026-12-22',
+    items: [
+      { title: 'Series que decían «No se encontró»', body: 'Si había quedado otra sesión abierta, por ejemplo en el reloj, las series nuevas no se podían guardar. Ahora la app te avisa en el momento, elegís con cuál seguir y se guarda todo lo que ya habías marcado.', preview: true },
+    ],
+  },
+  {
     date: '2026-12-01',
     items: [
       { title: 'Un toque, una serie', body: 'Si tocabas «Serie hecha» varias veces porque la app tardaba, se marcaban las series siguientes, y un segundo toque en la tilde la desmarcaba. Ahora la pantalla responde al instante y cada toque marca solo la serie que estabas viendo.' },
