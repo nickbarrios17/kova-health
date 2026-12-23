@@ -12,6 +12,20 @@ const cors = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
+
+// Las aplicaciones conectadas por OAuth (su token trae el claim client_id) son de solo lectura
+// (docs/mcp.md). Se mira después de getUser(), que ya validó el token con Supabase Auth.
+function isOAuthToken(authorization: string): boolean {
+  try {
+    const part = authorization.replace(/^Bearer\s+/i, '').split('.')[1] ?? '';
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+    const claims = JSON.parse(atob(b64));
+    return typeof claims.client_id === 'string' && claims.client_id !== '';
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json(405, { code: 'METHOD_NOT_ALLOWED', message: 'Use POST' });
@@ -41,6 +55,7 @@ Deno.serve(async (req) => {
   });
   const { data, error } = await asUser.auth.getUser();
   if (error || !data.user) return json(401, { code: 'UNAUTHENTICATED', message: 'Invalid session' });
+  if (isOAuthToken(authorization)) return json(403, { code: 'FORBIDDEN', message: 'Connected apps are read-only' });
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
   const { error: deleteError } = await admin.auth.admin.deleteUser(data.user.id);

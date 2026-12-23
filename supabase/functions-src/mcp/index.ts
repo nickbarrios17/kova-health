@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     }, () => answer(() => tools.metaDelDia()));
     s.registerTool('entrenamientos', {
       title: 'Entrenamientos',
-      description: `Sesiones de entrenamiento con ejercicios y series (sin calentamiento). Máximo ${MAX_DIAS} días. «hasta» por defecto es hoy.`,
+      description: `Sesiones de entrenamiento con ejercicios y series (sin calentamiento). Las abandonadas vienen marcadas (abandonada: true) y sin duración. Máximo ${MAX_DIAS} días. «hasta» por defecto es hoy.`,
       inputSchema: z.object({ desde: Fecha, hasta: Fecha.optional() }),
       annotations: READ_ONLY,
     }, ({ desde, hasta }) => answer(async () => tools.entrenamientos(desde, hasta ?? (await tools.hoy()))));

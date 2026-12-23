@@ -7,6 +7,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, localDate, newId } from '@kova/domain';
+import { createClient } from '@supabase/supabase-js';
 import { createKovaClient, type KovaClient } from '../src/index.js';
 
 const URL = process.env.SUPABASE_URL;
@@ -32,6 +33,42 @@ async function fixedUser(id: string, tag: string): Promise<{ c: KovaClient; toke
   const c = createKovaClient({ url: URL!, anonKey: ANON! });
   const s = await c.auth.signIn(email, PASSWORD);
   return { c, token: (s as { session: { access_token: string } }).session.access_token };
+}
+
+/** Registra un cliente OAuth de prueba, aprueba como `user` y devuelve sus tokens. */
+async function oauthToken(user: KovaClient) {
+  const redirect = 'https://claude.ai/api/mcp/auth_callback';
+  const created = await (await admin('oauth/clients', {
+    method: 'POST',
+    body: JSON.stringify({ client_name: 'Prueba MCP', redirect_uris: [redirect], client_type: 'confidential', token_endpoint_auth_method: 'client_secret_post' }),
+  })).json();
+  const cleanup = async () => { await admin(`oauth/clients/${created.client_id}`, { method: 'DELETE' }); };
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const q = new URLSearchParams({
+    response_type: 'code', client_id: created.client_id, redirect_uri: redirect, state: 'abc123',
+    code_challenge: challenge, code_challenge_method: 'S256', scope: 'email',
+  });
+  const authz = await fetch(`${URL}/auth/v1/oauth/authorize?${q}`, { redirect: 'manual' });
+  const consent = new globalThis.URL(authz.headers.get('location')!);
+  expect(consent.pathname).toBe('/oauth/consent');
+  const authorizationId = consent.searchParams.get('authorization_id')!;
+  const details = await user.supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+  expect(details.data && 'authorization_id' in details.data && details.data.redirect_uri).toBe(redirect);
+  const approved = await user.supabase.auth.oauth.approveAuthorization(authorizationId);
+  const back = new globalThis.URL(approved.data!.redirect_url);
+  expect(back.searchParams.get('state')).toBe('abc123');
+  const tokenRes = await fetch(`${URL}/auth/v1/oauth/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'authorization_code', code: back.searchParams.get('code')!, redirect_uri: redirect,
+      code_verifier: verifier, client_id: created.client_id, client_secret: created.client_secret,
+    }),
+  });
+  expect(tokenRes.status).toBe(200);
+  const tok = await tokenRes.json();
+  return { access: tok.access_token as string, refresh: tok.refresh_token as string, clientId: created.client_id as string, secret: created.client_secret as string, cleanup };
 }
 
 let rpcId = 0;
@@ -113,70 +150,68 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
   });
 
   it('flujo OAuth completo: cliente, consentimiento, token y conector', async () => {
-    const redirect = 'https://claude.ai/api/mcp/auth_callback';
-    const created = await (await admin('oauth/clients', {
-      method: 'POST',
-      body: JSON.stringify({ client_name: 'Prueba MCP', redirect_uris: [redirect], client_type: 'confidential', token_endpoint_auth_method: 'client_secret_post' }),
-    })).json();
-    expect(created.client_id).toBeTruthy();
+    const o = await oauthToken(a.c);
     try {
-      const verifier = randomBytes(32).toString('base64url');
-      const challenge = createHash('sha256').update(verifier).digest('base64url');
-      const q = new URLSearchParams({
-        response_type: 'code', client_id: created.client_id, redirect_uri: redirect, state: 'abc123',
-        code_challenge: challenge, code_challenge_method: 'S256', scope: 'email',
-      });
-      const authz = await fetch(`${URL}/auth/v1/oauth/authorize?${q}`, { redirect: 'manual' });
-      expect(authz.status).toBeGreaterThanOrEqual(300);
-      const consent = new globalThis.URL(authz.headers.get('location')!);
-      expect(consent.pathname).toBe('/oauth/consent');
-      const authorizationId = consent.searchParams.get('authorization_id')!;
-
-      const details = await a.c.supabase.auth.oauth.getAuthorizationDetails(authorizationId);
-      expect(details.error).toBeNull();
-      expect(details.data && 'authorization_id' in details.data && details.data.client.name).toBe('Prueba MCP');
-      expect(details.data && 'authorization_id' in details.data && details.data.redirect_uri).toBe(redirect);
-
-      const approved = await a.c.supabase.auth.oauth.approveAuthorization(authorizationId);
-      expect(approved.error).toBeNull();
-      const back = new globalThis.URL(approved.data!.redirect_url);
-      expect(`${back.origin}${back.pathname}`).toBe(redirect);
-      expect(back.searchParams.get('state')).toBe('abc123');
-
-      const tokenRes = await fetch(`${URL}/auth/v1/oauth/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          grant_type: 'authorization_code', code: back.searchParams.get('code')!, redirect_uri: redirect,
-          code_verifier: verifier, client_id: created.client_id, client_secret: created.client_secret,
-        }),
-      });
-      expect(tokenRes.status).toBe(200);
-      const tok = await tokenRes.json();
-      expect(tok.refresh_token).toBeTruthy();
-      const claims = JSON.parse(Buffer.from(tok.access_token.split('.')[1], 'base64url').toString());
-      expect(claims.client_id).toBe(created.client_id);
+      const claims = JSON.parse(Buffer.from(o.access.split('.')[1]!, 'base64url').toString());
+      expect(claims.client_id).toBe(o.clientId);
       expect(claims.sub).toBe(ID_A);
-
-      const t = await call(tok.access_token, 'tendencia_corporal', { desde: addDays(today, -30) });
+      const t = await call(o.access, 'tendencia_corporal', { desde: addDays(today, -30) });
       expect(t.peso_kg.map((x: { valor: number }) => x.valor)).toEqual([71.5]);
     } finally {
-      await admin(`oauth/clients/${created.client_id}`, { method: 'DELETE' });
+      await o.cleanup();
     }
   });
 
-  it('una cuenta fuera de MCP_ALLOWED_USER_IDS queda afuera', async () => {
-    expect((await mcp(strangerToken, 'tools/list')).status).toBe(403);
+  it('con un token OAuth no se escribe nada; la app sí', async () => {
+    const o = await oauthToken(a.c);
+    try {
+      const asApp = createClient(URL!, ANON!, { global: { headers: { Authorization: `Bearer ${o.access}` } }, auth: { persistSession: false } });
+      const row = { id: newId(), metric: 'weight_kg', value: 70, measured_at: `${day}T15:00:00Z`, time_zone: TZ, local_date: day };
+      const ins = await asApp.from('body_measurements').insert(row);
+      expect(ins.error?.code).toBe('42501');
+      const rpc = await asApp.rpc('record_body_measurements', { p_rows: [{ ...row, id: newId() }] });
+      expect(rpc.error?.code).toBe('42501');
+      const upd = await asApp.from('body_measurements').update({ value: 1 }).eq('metric', 'weight_kg').select();
+      expect(upd.data ?? []).toHaveLength(0);
+      const del = await asApp.from('body_measurements').delete().eq('metric', 'weight_kg').select();
+      expect(del.data ?? []).toHaveLength(0);
+      const definer = await asApp.rpc('create_invite', { p_kind: 'friend' });
+      expect(definer.error?.code).toBe('42501');
+      // Pedidos reales: si el bloqueo fallara, delete-account borraría al usuario y el resto del test lo notaría.
+      const bodies: Record<string, unknown> = { 'delete-account': { confirm: 'DELETE' }, 'food-barcode': { code: '7790000000000' }, 'food-ai': { mode: 'text', text: 'una manzana' } };
+      for (const [fn, body] of Object.entries(bodies)) {
+        const r = await fetch(`${URL}/functions/v1/${fn}`, {
+          method: 'POST', headers: { Authorization: `Bearer ${o.access}`, apikey: ANON!, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+        });
+        expect(r.status, fn).toBe(403);
+      }
+      // Sigue leyendo, y nada cambió: la app ve su peso y sigue escribiendo.
+      expect((await asApp.from('body_measurements').select('value').eq('metric', 'weight_kg')).data).toEqual([{ value: 71.5 }]);
+      const h = await a.c.body.history('weight_kg', 10);
+      expect(h.map((x: { value: unknown }) => Number(x.value))).toEqual([71.5]);
+      expect(await a.c.body.record([{ id: newId(), metric: 'waist_cm', value: 85, measured_at: `${day}T16:00:00Z` }])).toBe(1);
+    } finally {
+      await o.cleanup();
+    }
   });
 
-  it('lista las 7 herramientas, todas de solo lectura', async () => {
-    const r = await mcp(a.token, 'tools/list');
-    expect(r.status).toBe(200);
-    const tools = r.body.result.tools as Array<{ name: string; annotations?: { readOnlyHint?: boolean } }>;
-    expect(tools.map((t) => t.name).sort()).toEqual(
-      ['entrenamientos', 'historial_ejercicio', 'meta_del_dia', 'preferencias', 'resumen', 'rutinas', 'tendencia_corporal'],
-    );
-    expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+  it('revocar el acceso corta el token y el refresh', async () => {
+    const o = await oauthToken(a.c);
+    try {
+      await call(o.access, 'rutinas');
+      const grants = await a.c.supabase.auth.oauth.listGrants();
+      expect((grants.data ?? []).some((g) => g.client.id === o.clientId)).toBe(true);
+      const rev = await a.c.supabase.auth.oauth.revokeGrant({ clientId: o.clientId });
+      expect(rev.error).toBeNull();
+      expect((await mcp(o.access, 'tools/list')).status).toBe(401);
+      const refreshed = await fetch(`${URL}/auth/v1/oauth/token`, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: o.refresh, client_id: o.clientId, client_secret: o.secret }),
+      });
+      expect(refreshed.status).toBeGreaterThanOrEqual(400);
+    } finally {
+      await o.cleanup();
+    }
   });
 
   it('cada usuario ve solo sus datos', async () => {

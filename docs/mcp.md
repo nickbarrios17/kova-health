@@ -63,4 +63,24 @@ Claude se conecta con el servidor OAuth 2.1 de Supabase Auth (beta):
 - En local, `config.toml` activa `[auth.oauth_server]`. En los proyectos se activa desde el panel: nunca `supabase config push`.
 - El test de integración recorre el flujo completo: registra un cliente, aprueba, cambia el código y usa el token.
 
-Pendiente (etapa 4): bloquear escrituras con tokens que traen `client_id`.
+## Solo lectura para aplicaciones conectadas (etapa 4)
+
+El token que recibe Claude es del usuario, así que por fuera de la función podría usar la API directo.
+Los tokens OAuth traen el claim `client_id`; con eso se bloquea:
+
+- **Tablas:** cada tabla de `public` tiene políticas RLS `RESTRICTIVE` (`oauth_no_insert`, `oauth_no_update`,
+  `oauth_no_delete`) que niegan escribir cuando `private.is_oauth()`. La app (sin `client_id`) no cambia.
+- **Funciones `security definer` que escriben** (se saltean RLS): arrancan con `private.assert_not_oauth()`.
+- **Storage:** no tiene políticas para usuarios; nadie escribe con un token de usuario.
+- **Edge Functions que escriben** (`delete-account`, `food-ai`, `food-barcode`): responden 403 a tokens con `client_id`.
+  `bike-route` solo lee.
+- `29_mcp_solo_lectura.test.sql` falla si una tabla nueva no tiene las políticas o una función nueva que escribe no
+  tiene el chequeo. El test de integración prueba que con un token OAuth real no se escribe nada y la app sí.
+
+**Revocar:** el usuario revoca con `supabase.auth.oauth.revokeGrant({ clientId })` (o el admin borra el cliente).
+Borra las sesiones de ese cliente: el token deja de servir en el conector (401) y el refresh falla.
+
+**Riesgo pendiente: la API de Auth.** Con un token OAuth, `PUT /auth/v1/user` acepta cambiar la contraseña, el
+teléfono y los metadatos, y `POST /auth/v1/logout?scope=global` cierra todas las sesiones. El cambio de correo pide
+confirmación en los dos correos (`double_confirm_changes`). Eso no pasa por la base, así que RLS no lo cubre, y
+Supabase no tiene un hook previo a actualizar el usuario. El conector nunca llama a esa API; el token lo guarda Claude.

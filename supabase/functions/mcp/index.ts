@@ -6672,11 +6672,13 @@ function createTools(sb, kova) {
           const k = names.get(String(x.exercise_id)) ?? "Ejercicio";
           byEx.set(k, [...byEx.get(k) ?? [], x]);
         }
+        const abandonada = s.status === "abandoned";
         return {
           fecha: s.local_date,
           nombre: s.name,
           estado: s.status,
-          duracion_min: s.active_duration_s == null ? null : Math.round(Number(s.active_duration_s) / 60),
+          ...abandonada ? { abandonada: true } : {},
+          duracion_min: abandonada || s.active_duration_s == null ? null : Math.round(Number(s.active_duration_s) / 60),
           series_efectivas: num2(s.working_sets),
           volumen_kg: num2(s.volume_kg),
           kcal: num2(s.energy_kcal),
@@ -6849,7 +6851,7 @@ Deno.serve(async (req) => {
     }, () => answer(() => tools.metaDelDia()));
     s.registerTool("entrenamientos", {
       title: "Entrenamientos",
-      description: `Sesiones de entrenamiento con ejercicios y series (sin calentamiento). M\xE1ximo ${MAX_DIAS} d\xEDas. \xABhasta\xBB por defecto es hoy.`,
+      description: `Sesiones de entrenamiento con ejercicios y series (sin calentamiento). Las abandonadas vienen marcadas (abandonada: true) y sin duraci\xF3n. M\xE1ximo ${MAX_DIAS} d\xEDas. \xABhasta\xBB por defecto es hoy.`,
       inputSchema: z.object({ desde: Fecha, hasta: Fecha.optional() }),
       annotations: READ_ONLY
     }, ({ desde, hasta }) => answer(async () => tools.entrenamientos(desde, hasta ?? await tools.hoy())));

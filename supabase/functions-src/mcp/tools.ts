@@ -144,11 +144,14 @@ export function createTools(sb: SupabaseClient, kova: KovaClient) {
           const k = names.get(String(x.exercise_id)) ?? 'Ejercicio';
           byEx.set(k, [...(byEx.get(k) ?? []), x]);
         }
+        // Una sesión abandonada suele quedar abierta días: su duración no significa nada.
+        const abandonada = s.status === 'abandoned';
         return {
           fecha: s.local_date,
           nombre: s.name,
           estado: s.status,
-          duracion_min: s.active_duration_s == null ? null : Math.round(Number(s.active_duration_s) / 60),
+          ...(abandonada ? { abandonada: true } : {}),
+          duracion_min: abandonada || s.active_duration_s == null ? null : Math.round(Number(s.active_duration_s) / 60),
           series_efectivas: num(s.working_sets),
           volumen_kg: num(s.volume_kg),
           kcal: num(s.energy_kcal),
