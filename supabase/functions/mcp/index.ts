@@ -6793,11 +6793,27 @@ var json = (status, body, headers = {}) => new Response(JSON.stringify(body), { 
 function allowedIds(raw) {
   return new Set((raw ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
 }
+function publicUrls() {
+  const base = (Deno.env.get("SUPABASE_URL") ?? "").replace(/\/$/, "");
+  const resource = Deno.env.get("MCP_PUBLIC_URL") ?? `${base}/functions/v1/mcp`;
+  const issuer = Deno.env.get("MCP_AUTH_ISSUER") ?? `${base}/auth/v1`;
+  return { resource, issuer, metadata: `${resource}/.well-known/oauth-protected-resource` };
+}
 var READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 Deno.serve(async (req) => {
+  const urls = publicUrls();
+  if (req.method === "GET" && new URL(req.url).pathname.endsWith("/.well-known/oauth-protected-resource")) {
+    return json(200, {
+      resource: urls.resource,
+      authorization_servers: [urls.issuer],
+      bearer_methods_supported: ["header"],
+      resource_name: "Kova Health"
+    }, { "Cache-Control": "public, max-age=300" });
+  }
+  const challenge = (extra = "") => ({ "WWW-Authenticate": `Bearer resource_metadata="${urls.metadata}"${extra}` });
   const auth = req.headers.get("Authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return json(401, { error: "Falta el token." }, { "WWW-Authenticate": "Bearer" });
+  if (!token) return json(401, { error: "Falta el token." }, challenge());
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const sb = createClient2(url, anon, {
@@ -6805,7 +6821,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { data, error } = await sb.auth.getUser(token);
-  if (error || !data.user) return json(401, { error: "Token inv\xE1lido o vencido." }, { "WWW-Authenticate": 'Bearer error="invalid_token"' });
+  if (error || !data.user) return json(401, { error: "Token inv\xE1lido o vencido." }, challenge(', error="invalid_token"'));
   if (!allowedIds(Deno.env.get("MCP_ALLOWED_USER_IDS")).has(data.user.id.toLowerCase())) {
     return json(403, { error: "Esta cuenta no tiene acceso al conector." });
   }

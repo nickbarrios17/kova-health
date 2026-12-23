@@ -44,4 +44,23 @@ npx -y @modelcontextprotocol/inspector   # Streamable HTTP → http://127.0.0.1:
 
 `test.env` habilita solo los dos usuarios fijos que crea `packages/api-client/test/integration_mcp.test.ts`.
 
-Pendiente (ver el plan): login OAuth para Claude, deploy a Prueba y bloquear escrituras con el token del conector.
+## Login OAuth (etapa 2)
+
+Claude se conecta con el servidor OAuth 2.1 de Supabase Auth (beta):
+
+1. Claude llama a la función sin token y recibe `401` con
+   `WWW-Authenticate: Bearer resource_metadata="<url de la función>/.well-known/oauth-protected-resource"`.
+2. Ese documento (público) dice que el servidor de autorización es `<proyecto>/auth/v1`.
+3. Claude abre `/auth/v1/oauth/authorize` (con PKCE S256). Supabase manda al usuario a la Site URL + `/oauth/consent`.
+4. La pantalla [`apps/web/app/oauth/consent/page.tsx`](../apps/web/app/oauth/consent/page.tsx) muestra qué cliente pide acceso, su ID,
+   a qué dirección vuelve y con qué cuenta. Sin sesión, pasa por el login y vuelve con el mismo `authorization_id`.
+   En el celular no se redirige a `/m`.
+5. Al aprobar, Supabase vuelve a Claude con el código; Claude lo cambia por un token que trae el claim `client_id`.
+
+- El cliente de Claude se registra a mano (Authentication → OAuth Apps), confidencial, con redirect
+  `https://claude.ai/api/mcp/auth_callback`. El registro dinámico queda apagado. El secreto no se guarda en el repo.
+- `MCP_PUBLIC_URL` y `MCP_AUTH_ISSUER` fijan las URLs públicas si `SUPABASE_URL` no sirve (en local es interna).
+- En local, `config.toml` activa `[auth.oauth_server]`. En los proyectos se activa desde el panel: nunca `supabase config push`.
+- El test de integración recorre el flujo completo: registra un cliente, aprueba, cambia el código y usa el token.
+
+Pendiente (etapa 4): bloquear escrituras con tokens que traen `client_id`.
