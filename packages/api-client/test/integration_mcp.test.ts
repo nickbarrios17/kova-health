@@ -4,6 +4,7 @@
  * SUPABASE_SERVICE_ROLE_KEY. La service role solo se usa acá para crear los dos usuarios de prueba
  * con los ids fijos que habilita test.env; la función nunca la usa.
  */
+import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, localDate, newId } from '@kova/domain';
 import { createKovaClient, type KovaClient } from '../src/index.js';
@@ -91,9 +92,77 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
     await stranger?.account.delete().catch(() => undefined);
   });
 
-  it('sin token o con un token inválido responde 401', async () => {
-    expect((await mcp(null, 'tools/list')).status).toBe(401);
-    expect((await mcp('no-es-un-token', 'tools/list')).status).toBe(401);
+  it('sin token o con un token inválido responde 401 y dice dónde loguearse', async () => {
+    for (const t of [null, 'no-es-un-token']) {
+      const res = await fetch(`${URL}/functions/v1/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...(t ? { Authorization: `Bearer ${t}` } : {}) },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+      });
+      expect(res.status).toBe(401);
+      expect(res.headers.get('www-authenticate')).toContain(`resource_metadata="${URL}/functions/v1/mcp/.well-known/oauth-protected-resource"`);
+    }
+  });
+
+  it('publica los metadatos del recurso protegido sin token', async () => {
+    const res = await fetch(`${URL}/functions/v1/mcp/.well-known/oauth-protected-resource`);
+    expect(res.status).toBe(200);
+    const m = await res.json();
+    expect(m.resource).toBe(`${URL}/functions/v1/mcp`);
+    expect(m.authorization_servers).toEqual([`${URL}/auth/v1`]);
+  });
+
+  it('flujo OAuth completo: cliente, consentimiento, token y conector', async () => {
+    const redirect = 'https://claude.ai/api/mcp/auth_callback';
+    const created = await (await admin('oauth/clients', {
+      method: 'POST',
+      body: JSON.stringify({ client_name: 'Prueba MCP', redirect_uris: [redirect], client_type: 'confidential', token_endpoint_auth_method: 'client_secret_post' }),
+    })).json();
+    expect(created.client_id).toBeTruthy();
+    try {
+      const verifier = randomBytes(32).toString('base64url');
+      const challenge = createHash('sha256').update(verifier).digest('base64url');
+      const q = new URLSearchParams({
+        response_type: 'code', client_id: created.client_id, redirect_uri: redirect, state: 'abc123',
+        code_challenge: challenge, code_challenge_method: 'S256', scope: 'email',
+      });
+      const authz = await fetch(`${URL}/auth/v1/oauth/authorize?${q}`, { redirect: 'manual' });
+      expect(authz.status).toBeGreaterThanOrEqual(300);
+      const consent = new globalThis.URL(authz.headers.get('location')!);
+      expect(consent.pathname).toBe('/oauth/consent');
+      const authorizationId = consent.searchParams.get('authorization_id')!;
+
+      const details = await a.c.supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+      expect(details.error).toBeNull();
+      expect(details.data && 'authorization_id' in details.data && details.data.client.name).toBe('Prueba MCP');
+      expect(details.data && 'authorization_id' in details.data && details.data.redirect_uri).toBe(redirect);
+
+      const approved = await a.c.supabase.auth.oauth.approveAuthorization(authorizationId);
+      expect(approved.error).toBeNull();
+      const back = new globalThis.URL(approved.data!.redirect_url);
+      expect(`${back.origin}${back.pathname}`).toBe(redirect);
+      expect(back.searchParams.get('state')).toBe('abc123');
+
+      const tokenRes = await fetch(`${URL}/auth/v1/oauth/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code', code: back.searchParams.get('code')!, redirect_uri: redirect,
+          code_verifier: verifier, client_id: created.client_id, client_secret: created.client_secret,
+        }),
+      });
+      expect(tokenRes.status).toBe(200);
+      const tok = await tokenRes.json();
+      expect(tok.refresh_token).toBeTruthy();
+      const claims = JSON.parse(Buffer.from(tok.access_token.split('.')[1], 'base64url').toString());
+      expect(claims.client_id).toBe(created.client_id);
+      expect(claims.sub).toBe(ID_A);
+
+      const t = await call(tok.access_token, 'tendencia_corporal', { desde: addDays(today, -30) });
+      expect(t.peso_kg.map((x: { valor: number }) => x.valor)).toEqual([71.5]);
+    } finally {
+      await admin(`oauth/clients/${created.client_id}`, { method: 'DELETE' });
+    }
   });
 
   it('una cuenta fuera de MCP_ALLOWED_USER_IDS queda afuera', async () => {
