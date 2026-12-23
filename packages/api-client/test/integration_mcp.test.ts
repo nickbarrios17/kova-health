@@ -5,7 +5,7 @@
  * con los ids fijos que habilita test.env; la función nunca la usa.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { newId } from '@kova/domain';
+import { addDays, localDate, newId } from '@kova/domain';
 import { createKovaClient, type KovaClient } from '../src/index.js';
 
 const URL = process.env.SUPABASE_URL;
@@ -68,7 +68,9 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
   let b: { c: KovaClient; token: string };
   let stranger: KovaClient;
   let strangerToken: string;
-  const day = '2025-10-25';
+  const TZ = 'America/Argentina/Buenos_Aires';
+  const today = localDate(new Date(), TZ);
+  const day = addDays(today, -10);
 
   beforeAll(async () => {
     a = await fixedUser(ID_A, 'a');
@@ -79,7 +81,7 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
     const s = await stranger.auth.signIn(email, PASSWORD);
     strangerToken = (s as { session: { access_token: string } }).session.access_token;
     for (const [u, kg] of [[a, 71.5], [b, 92.3]] as const) {
-      await u.c.profile.updatePreferences({ time_zone: 'America/Argentina/Buenos_Aires' });
+      await u.c.profile.updatePreferences({ time_zone: TZ });
       await u.c.body.record([{ id: newId(), metric: 'weight_kg', value: kg, measured_at: `${day}T12:00:00Z` }]);
     }
   });
@@ -109,8 +111,8 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
   });
 
   it('cada usuario ve solo sus datos', async () => {
-    const ta = await call(a.token, 'tendencia_corporal', { desde: '2025-10-01' });
-    const tb = await call(b.token, 'tendencia_corporal', { desde: '2025-10-01' });
+    const ta = await call(a.token, 'tendencia_corporal', { desde: addDays(today, -30) });
+    const tb = await call(b.token, 'tendencia_corporal', { desde: addDays(today, -30) });
     expect(ta.peso_kg.map((x: { valor: number }) => x.valor)).toEqual([71.5]);
     expect(tb.peso_kg.map((x: { valor: number }) => x.valor)).toEqual([92.3]);
     const ra = await call(a.token, 'resumen', { desde: day, hasta: day });
@@ -124,11 +126,28 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
     expect(d.pasos).toBeNull();
     expect(d.habitos_hechos).toBeNull();
     expect(await call(a.token, 'preferencias')).toBeNull();
-    expect((await call(a.token, 'meta_del_dia', { fecha: day })).meta).toBeNull();
+    expect(await call(a.token, 'meta_del_dia')).toEqual({ fecha: today, meta: null, nota: 'No hay plan de comidas cargado.' });
   });
 
-  it('rechaza rangos de más de 93 días', async () => {
-    const r = await mcp(a.token, 'tools/call', { name: 'resumen', arguments: { desde: '2025-01-01', hasta: '2025-12-31' } });
+  it('rechaza rangos de más de 93 días y «desde» de más de 366 días para atrás', async () => {
+    const r = await mcp(a.token, 'tools/call', { name: 'resumen', arguments: { desde: addDays(today, -120), hasta: today } });
     expect(r.body.result.isError).toBe(true);
+    for (const name of ['tendencia_corporal', 'historial_ejercicio']) {
+      const old = await mcp(a.token, 'tools/call', { name, arguments: { ejercicio: 'Peso muerto', desde: addDays(today, -400) } });
+      expect(old.body.result.isError).toBe(true);
+      expect(old.body.result.content[0].text).toContain('366');
+    }
   });
+
+  it('trae más de 1000 filas (pagina)', async () => {
+    // 1100 pesos de B, uno por hora en los últimos ~46 días; más el de beforeAll.
+    const start = Date.parse(`${addDays(today, -60)}T12:00:00Z`);
+    const rows = Array.from({ length: 1100 }, (_, i) => ({
+      id: newId(), metric: 'weight_kg' as const, value: 80 + (i % 10) / 10, measured_at: new Date(start + i * 3_600_000).toISOString(),
+    }));
+    for (let i = 0; i < rows.length; i += 500) await b.c.body.record(rows.slice(i, i + 500));
+    const t = await call(b.token, 'tendencia_corporal', { desde: addDays(today, -61) });
+    expect(t.peso_kg).toHaveLength(1101);
+    expect(new Set(t.peso_kg.map((x: { fecha: string; valor: number }) => `${x.fecha}|${x.valor}`)).size).toBeGreaterThan(1);
+  }, 60_000);
 });

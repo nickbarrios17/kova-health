@@ -9,6 +9,10 @@ import { join } from 'node:path';
 const SRC = 'supabase/functions-src';
 const OUT = 'supabase/functions';
 const check = process.argv.includes('--check');
+// supabase-js con la misma versión que el lockfile, para que la función y la app usen el mismo cliente.
+const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+const SUPABASE_JS = lock.packages['node_modules/@supabase/supabase-js']?.version;
+if (!SUPABASE_JS) throw new Error('No encontré @supabase/supabase-js en package-lock.json');
 const banner = '// GENERADO por scripts/build-functions.mjs desde supabase/functions-src: no editar a mano.\n';
 let stale = [];
 
@@ -22,7 +26,7 @@ for (const name of readdirSync(SRC)) {
     platform: 'neutral',
     target: 'es2022',
     mainFields: ['module', 'main'],
-    alias: { '@supabase/supabase-js': 'npm:@supabase/supabase-js@2.45.4' },
+    alias: { '@supabase/supabase-js': `npm:@supabase/supabase-js@${SUPABASE_JS}` },
     external: ['npm:*', 'jsr:*'],
     banner: { js: banner },
     write: false,

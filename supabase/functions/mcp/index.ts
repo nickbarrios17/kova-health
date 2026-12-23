@@ -7,10 +7,10 @@ var __export = (target, all) => {
 };
 
 // supabase/functions-src/mcp/index.ts
-import { createClient as createClient2 } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient as createClient2 } from "npm:@supabase/supabase-js@2.118.0";
 
 // packages/api-client/src/index.ts
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.118.0";
 
 // packages/domain/src/errors.ts
 var SQLSTATE = {
@@ -6556,6 +6556,9 @@ import { z } from "npm:zod@4.3.6";
 
 // supabase/functions-src/mcp/tools.ts
 var MAX_DIAS = 93;
+var MAX_DIAS_ATRAS = 366;
+var PAGINA = 1e3;
+var MAX_FILAS = 2e4;
 var ZONA_POR_DEFECTO = "America/Argentina/Buenos_Aires";
 var num2 = (v) => v == null ? null : Number(v);
 var days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
@@ -6565,6 +6568,15 @@ async function rows(p) {
   const { data, error } = await p;
   if (error) throw new Error("No se pudieron leer los datos.");
   return data ?? [];
+}
+async function todas(pagina) {
+  const out = [];
+  for (let i = 0; ; i += PAGINA) {
+    const r = await rows(pagina(i, i + PAGINA - 1));
+    out.push(...r);
+    if (r.length < PAGINA) return out;
+    if (out.length >= MAX_FILAS) throw new ErrorDeEntrada("Son demasiados datos: acort\xE1 el rango.");
+  }
 }
 function rango(desde, hasta) {
   if (hasta < desde) throw new ErrorDeEntrada("\xABhasta\xBB tiene que ser igual o posterior a \xABdesde\xBB.");
@@ -6580,6 +6592,10 @@ function createTools(sb, kova) {
     if (!ids.length) return /* @__PURE__ */ new Map();
     const r = await rows(sb.from("exercises").select("id, name").in("id", [...new Set(ids)]));
     return new Map(r.map((e) => [String(e.id), String(e.name)]));
+  };
+  const desdeValido = async (desde) => {
+    const min = addDays(await hoy(), -MAX_DIAS_ATRAS);
+    if (desde < min) throw new ErrorDeEntrada(`\xABdesde\xBB puede ir hasta ${MAX_DIAS_ATRAS} d\xEDas para atr\xE1s (${min}).`);
   };
   return {
     hoy,
@@ -6615,7 +6631,9 @@ function createTools(sb, kova) {
         };
       });
     },
-    async metaDelDia(fecha) {
+    /** Solo hoy: energy.today usa el peso y el perfil actuales, así que para otro día daría un número que la app nunca mostró. */
+    async metaDelDia() {
+      const fecha = await hoy();
       const e = await kova.energy.today(fecha);
       if (!e) return { fecha, meta: null, nota: "No hay plan de comidas cargado." };
       return {
@@ -6635,13 +6653,17 @@ function createTools(sb, kova) {
     },
     async entrenamientos(desde, hasta) {
       rango(desde, hasta);
-      const ses = await rows(
-        sb.from("session_summaries").select("session_id, name, status, local_date, active_duration_s, working_sets, volume_kg, energy_kcal, energy_is_estimated, pr_count").gte("local_date", desde).lte("local_date", hasta).order("local_date")
+      const ses = await todas(
+        (a, b) => sb.from("session_summaries").select("session_id, name, status, local_date, started_at, active_duration_s, working_sets, volume_kg, energy_kcal, energy_is_estimated, pr_count").gte("local_date", desde).lte("local_date", hasta).order("started_at").order("session_id").range(a, b)
       );
       const ids = ses.map((s) => String(s.session_id));
-      const sets = ids.length ? await rows(
-        sb.from("exercise_history").select("session_id, exercise_id, set_index, set_type, weight_kg, reps, duration_s, distance_m, rpe").in("session_id", ids).order("completed_at")
-      ) : [];
+      const sets = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100);
+        sets.push(...await todas(
+          (a, b) => sb.from("exercise_history").select("set_id, session_id, exercise_id, set_index, set_type, weight_kg, reps, duration_s, distance_m, rpe").in("session_id", chunk).order("completed_at").order("set_id").range(a, b)
+        ));
+      }
       const names = await exerciseNames(sets.map((s) => String(s.exercise_id)));
       return ses.map((s) => {
         const mine = sets.filter((x) => x.session_id === s.session_id);
@@ -6677,23 +6699,26 @@ function createTools(sb, kova) {
     async historialEjercicio(ejercicio, desde) {
       const q = ejercicio.trim();
       if (!q) throw new ErrorDeEntrada("Decime qu\xE9 ejercicio.");
+      await desdeValido(desde);
       const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
       const found = await rows(sb.from("exercises").select("id, name").is("archived_at", null).ilike("name", like).limit(20));
       const exact = found.filter((e) => String(e.name).toLowerCase() === q.toLowerCase());
       let pick = exact.length === 1 ? exact : found.length === 1 ? found : [];
       if (!pick.length && found.length > 1) {
-        const done = await rows(
-          sb.from("exercise_history").select("exercise_id").in("exercise_id", found.map((e) => String(e.id))).gte("local_date", desde).limit(1e3)
-        );
-        const ids = new Set(done.map((d) => String(d.exercise_id)));
+        const ids = /* @__PURE__ */ new Set();
+        for (const e of found) {
+          const { count, error } = await sb.from("exercise_history").select("set_id", { count: "exact", head: true }).eq("exercise_id", String(e.id)).gte("local_date", desde);
+          if (error) throw new Error("No se pudieron leer los datos.");
+          if (count) ids.add(String(e.id));
+        }
         if (ids.size === 1) pick = found.filter((e) => ids.has(String(e.id)));
       }
       if (!pick.length) {
         return { ejercicio: null, candidatos: found.map((e) => e.name), nota: found.length ? "Hay varios, eleg\xED uno." : "No encontr\xE9 ese ejercicio." };
       }
       const ex = pick[0];
-      const h = await rows(
-        sb.from("exercise_history").select("local_date, set_index, set_type, weight_kg, reps, duration_s, rpe, e1rm_kg").eq("exercise_id", String(ex.id)).gte("local_date", desde).order("local_date").order("set_index")
+      const h = await todas(
+        (a, b) => sb.from("exercise_history").select("set_id, local_date, set_index, set_type, weight_kg, reps, duration_s, rpe, e1rm_kg").eq("exercise_id", String(ex.id)).gte("local_date", desde).order("completed_at").order("set_id").range(a, b)
       );
       const byDay = /* @__PURE__ */ new Map();
       for (const x of h) byDay.set(String(x.local_date), [...byDay.get(String(x.local_date)) ?? [], x]);
@@ -6710,8 +6735,9 @@ function createTools(sb, kova) {
       };
     },
     async tendenciaCorporal(desde) {
-      const r = await rows(
-        sb.from("body_measurements").select("metric, value, local_date, source, is_estimated").in("metric", ["weight_kg", "waist_cm", "neck_cm", "body_fat_pct"]).is("deleted_at", null).gte("local_date", desde).order("measured_at")
+      await desdeValido(desde);
+      const r = await todas(
+        (a, b) => sb.from("body_measurements").select("id, metric, value, local_date, source, is_estimated").in("metric", ["weight_kg", "waist_cm", "neck_cm", "body_fat_pct"]).is("deleted_at", null).gte("local_date", desde).order("measured_at").order("id").range(a, b)
       );
       const pick = (m) => r.filter((x) => x.metric === m).map((x) => ({ fecha: x.local_date, valor: num2(x.value), fuente: x.source, ...x.is_estimated ? { estimado: true } : {} }));
       return { peso_kg: pick("weight_kg"), cintura_cm: pick("waist_cm"), cuello_cm: pick("neck_cm"), grasa_corporal_pct: pick("body_fat_pct") };
@@ -6801,11 +6827,10 @@ Deno.serve(async (req) => {
       annotations: READ_ONLY
     }, ({ desde, hasta }) => answer(async () => tools.resumen(desde, hasta ?? await tools.hoy())));
     s.registerTool("meta_del_dia", {
-      title: "Meta de comidas del d\xEDa",
-      description: "La meta de calor\xEDas y macros de un d\xEDa, la misma que muestra la app. En modo din\xE1mico se recalcula con la actividad del d\xEDa (estimada). \xABfecha\xBB por defecto es hoy.",
-      inputSchema: z.object({ fecha: Fecha.optional() }),
+      title: "Meta de comidas de hoy",
+      description: "La meta de calor\xEDas y macros de hoy, la misma que muestra la app. En modo din\xE1mico se recalcula con la actividad del d\xEDa (estimada). Solo hoy: para d\xEDas pasados, \xABresumen\xBB trae la meta del plan de cada d\xEDa (meta_plan_kcal).",
       annotations: READ_ONLY
-    }, ({ fecha }) => answer(async () => tools.metaDelDia(fecha ?? await tools.hoy())));
+    }, () => answer(() => tools.metaDelDia()));
     s.registerTool("entrenamientos", {
       title: "Entrenamientos",
       description: `Sesiones de entrenamiento con ejercicios y series (sin calentamiento). M\xE1ximo ${MAX_DIAS} d\xEDas. \xABhasta\xBB por defecto es hoy.`,
@@ -6814,13 +6839,13 @@ Deno.serve(async (req) => {
     }, ({ desde, hasta }) => answer(async () => tools.entrenamientos(desde, hasta ?? await tools.hoy())));
     s.registerTool("historial_ejercicio", {
       title: "Historial de un ejercicio",
-      description: "Series de un ejercicio por d\xEDa, con el mejor 1RM estimado. Busca por nombre; si hay varios parecidos devuelve los candidatos. \xABdesde\xBB por defecto, hace 90 d\xEDas.",
+      description: "Series de un ejercicio por d\xEDa, con el mejor 1RM estimado. Busca por nombre; si hay varios parecidos devuelve los candidatos. \xABdesde\xBB por defecto, hace 90 d\xEDas; como mucho, 366 d\xEDas para atr\xE1s.",
       inputSchema: z.object({ ejercicio: z.string().min(1).max(80), desde: Fecha.optional() }),
       annotations: READ_ONLY
     }, ({ ejercicio, desde }) => answer(async () => tools.historialEjercicio(ejercicio, desde ?? addDays(await tools.hoy(), -90))));
     s.registerTool("tendencia_corporal", {
       title: "Peso y medidas",
-      description: "Peso, cintura, cuello y % de grasa desde una fecha (por defecto, hace 90 d\xEDas). Sin mediciones borradas.",
+      description: "Peso, cintura, cuello y % de grasa desde una fecha (por defecto, hace 90 d\xEDas; como mucho, 366 d\xEDas para atr\xE1s). Sin mediciones borradas.",
       inputSchema: z.object({ desde: Fecha.optional() }),
       annotations: READ_ONLY
     }, ({ desde }) => answer(async () => tools.tendenciaCorporal(desde ?? addDays(await tools.hoy(), -90))));

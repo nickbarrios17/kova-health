@@ -55,11 +55,10 @@ Deno.serve(async (req) => {
       annotations: READ_ONLY,
     }, ({ desde, hasta }) => answer(async () => tools.resumen(desde, hasta ?? (await tools.hoy()))));
     s.registerTool('meta_del_dia', {
-      title: 'Meta de comidas del día',
-      description: 'La meta de calorías y macros de un día, la misma que muestra la app. En modo dinámico se recalcula con la actividad del día (estimada). «fecha» por defecto es hoy.',
-      inputSchema: z.object({ fecha: Fecha.optional() }),
+      title: 'Meta de comidas de hoy',
+      description: 'La meta de calorías y macros de hoy, la misma que muestra la app. En modo dinámico se recalcula con la actividad del día (estimada). Solo hoy: para días pasados, «resumen» trae la meta del plan de cada día (meta_plan_kcal).',
       annotations: READ_ONLY,
-    }, ({ fecha }) => answer(async () => tools.metaDelDia(fecha ?? (await tools.hoy()))));
+    }, () => answer(() => tools.metaDelDia()));
     s.registerTool('entrenamientos', {
       title: 'Entrenamientos',
       description: `Sesiones de entrenamiento con ejercicios y series (sin calentamiento). Máximo ${MAX_DIAS} días. «hasta» por defecto es hoy.`,
@@ -68,13 +67,13 @@ Deno.serve(async (req) => {
     }, ({ desde, hasta }) => answer(async () => tools.entrenamientos(desde, hasta ?? (await tools.hoy()))));
     s.registerTool('historial_ejercicio', {
       title: 'Historial de un ejercicio',
-      description: 'Series de un ejercicio por día, con el mejor 1RM estimado. Busca por nombre; si hay varios parecidos devuelve los candidatos. «desde» por defecto, hace 90 días.',
+      description: 'Series de un ejercicio por día, con el mejor 1RM estimado. Busca por nombre; si hay varios parecidos devuelve los candidatos. «desde» por defecto, hace 90 días; como mucho, 366 días para atrás.',
       inputSchema: z.object({ ejercicio: z.string().min(1).max(80), desde: Fecha.optional() }),
       annotations: READ_ONLY,
     }, ({ ejercicio, desde }) => answer(async () => tools.historialEjercicio(ejercicio, desde ?? addDays(await tools.hoy(), -90))));
     s.registerTool('tendencia_corporal', {
       title: 'Peso y medidas',
-      description: 'Peso, cintura, cuello y % de grasa desde una fecha (por defecto, hace 90 días). Sin mediciones borradas.',
+      description: 'Peso, cintura, cuello y % de grasa desde una fecha (por defecto, hace 90 días; como mucho, 366 días para atrás). Sin mediciones borradas.',
       inputSchema: z.object({ desde: Fecha.optional() }),
       annotations: READ_ONLY,
     }, ({ desde }) => answer(async () => tools.tendenciaCorporal(desde ?? addDays(await tools.hoy(), -90))));

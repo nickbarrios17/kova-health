@@ -11,14 +11,18 @@ Permite que Claude consulte los datos de Kova de una cuenta habilitada. Edge Fun
 | Herramienta | Entrada | Lee |
 | --- | --- | --- |
 | `resumen` | desde, hasta (máx. 93 días) | RPC `daily_summaries` |
-| `meta_del_dia` | fecha | `energy.today` de `@kova/api-client` (el mismo número que la app) |
+| `meta_del_dia` | — (solo hoy) | `energy.today` de `@kova/api-client` (el mismo número que la app) |
 | `entrenamientos` | desde, hasta (máx. 93 días) | `session_summaries` + `exercise_history` |
-| `historial_ejercicio` | ejercicio, desde | `exercise_history` |
-| `tendencia_corporal` | desde | `body_measurements` (peso, cintura, cuello, % grasa) |
+| `historial_ejercicio` | ejercicio, desde (máx. 366 días atrás) | `exercise_history` |
+| `tendencia_corporal` | desde (máx. 366 días atrás) | `body_measurements` (peso, cintura, cuello, % grasa) |
 | `rutinas` | — | `routines`, `routine_exercises` |
 | `preferencias` | — | `food_preferences` |
 
 Las fechas son locales, en la zona de `user_preferences.time_zone` (o Buenos Aires si no hay).
+
+- `meta_del_dia` es solo para hoy: `energy.today` usa el peso y el perfil actuales, así que para otro día daría un número que la app nunca mostró. Para días pasados, `resumen` trae la meta del plan (`meta_plan_kcal`).
+- Las consultas que pueden pasar de 1000 filas (el `max_rows` de PostgREST) se piden por páginas, con orden estable; el tope es 20.000 filas por consulta.
+- El build usa la versión de `@supabase/supabase-js` del `package-lock.json`.
 
 ## Código generado
 
