@@ -498,6 +498,20 @@ async function readMenu(body: any) {
   return { options };
 }
 
+
+// Las aplicaciones conectadas por OAuth (su token trae el claim client_id) son de solo lectura
+// (docs/mcp.md). Se mira después de getUser(), que ya validó el token con Supabase Auth.
+function isOAuthToken(authorization: string): boolean {
+  try {
+    const part = authorization.replace(/^Bearer\s+/i, '').split('.')[1] ?? '';
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+    const claims = JSON.parse(atob(b64));
+    return typeof claims.client_id === 'string' && claims.client_id !== '';
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return fail(405, 'INVALID_INPUT', 'POST only');
@@ -507,6 +521,7 @@ Deno.serve(async (req) => {
   const sb = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: who } = await sb.auth.getUser();
   if (!who?.user) return fail(401, 'UNAUTHENTICATED', 'sign in');
+  if (isOAuthToken(authorization)) return fail(403, 'FORBIDDEN', 'Las aplicaciones conectadas tienen acceso de solo lectura.');
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   let body: any;

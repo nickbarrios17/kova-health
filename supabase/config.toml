@@ -362,10 +362,10 @@ enabled = false
 # Obtain from https://clerk.com/setup/supabase
 # domain = "example.clerk.accounts.dev"
 
-# OAuth server configuration
+# OAuth server configuration (conector MCP, docs/mcp.md). Solo local: en los proyectos se activa desde el panel.
 [auth.oauth_server]
 # Enable OAuth server functionality
-enabled = false
+enabled = true
 # Path for OAuth consent flow UI
 authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
@@ -428,3 +428,8 @@ verify_jwt = true
 [functions.food-barcode]
 # Comidas (docs/comidas.md): products by barcode from Open Food Facts, cached in off_products.
 verify_jwt = true
+
+[functions.mcp]
+# Conector MCP de solo lectura (plan-mcp-kova.md). La función valida el token y la lista
+# MCP_ALLOWED_USER_IDS. Código generado: la fuente está en supabase/functions-src/mcp.
+verify_jwt = false

@@ -23,6 +23,8 @@ const PHONE_REDIRECT = `(function(){try{
 var p=location.pathname,q=new URLSearchParams(location.search),k='kova:prefer-desktop';
 // Never from /m itself: if the phone build is missing, its 404 page must not loop.
 if(p==='/m'||p.indexOf('/m/')===0||p.indexOf('/reset-password')===0)return;
+// OAuth consent (and the login on its way there) stays on this web: the phone app has no consent screen.
+if(p.indexOf('/oauth/')===0||(p==='/login'&&(q.get('next')||'').indexOf('/oauth/')===0))return;
 if(q.has('escritorio')){localStorage.setItem(k,'1');return;}
 if(localStorage.getItem(k)||innerWidth>=768)return;
 var s=p.split('/'),c=s[1]==='invitar'&&s[2];
