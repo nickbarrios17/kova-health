@@ -29,6 +29,9 @@ jobs:
           npm run typecheck
           npm run test:unit
 
+      - name: Edge Functions generadas al día
+        run: node scripts/build-functions.mjs --check
+
       - name: Build web
         env:
           # Public placeholders: the build only embeds them; no request is made at build time.
@@ -50,13 +53,13 @@ jobs:
 
       - name: Serve Edge Functions
         run: |
-          supabase functions serve > functions.log 2>&1 &
+          supabase functions serve --env-file supabase/functions/test.env > functions.log 2>&1 &
           for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:54321/functions/v1/delete-account && break; sleep 2; done
 
       - name: Integration tests (api-client against local stack)
         run: |
           eval "$(supabase status -o env | sed 's/^/export /')"
-          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" npm run test:integration
+          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run test:integration
 
       - if: failure()
         run: cat functions.log || true

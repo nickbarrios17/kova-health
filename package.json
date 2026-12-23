@@ -25,8 +25,9 @@
     "dev:mobile": "npm run start --workspace @kova/mobile"
   },
   "devDependencies": {
+    "@types/node": "^22.9.0",
+    "esbuild": "0.21.5",
     "typescript": "^5.6.3",
-    "vitest": "^2.1.8",
-    "@types/node": "^22.9.0"
+    "vitest": "^2.1.8"
   }
 }
