@@ -10,7 +10,7 @@ import {
   ArrowCounterClockwise, ArrowLeft, CaretLeft, CaretRight, Check, Flag, Gift, PencilSimple, Plus, Trash, type Icon,
 } from 'phosphor-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Keyboard, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useBack } from '../back';
 import { kova, outbox } from '../client';
 import { useReportTarget } from '../report';
@@ -18,6 +18,7 @@ import { useSession } from '../session';
 import { c, rad } from '../theme';
 import { Banner, Button, Card, Chip, Confirm, Empty, ErrorNote, Field, IconButton, Loading, Row, Sheet, T } from '../ui';
 import { goalIcon, useYearGoals, type YearGoals } from '../yearGoals';
+import { AvisosCard, Recordatorios, Widgets } from './Avisos';
 import { BadgeGrid, Celebration } from './Insignias';
 
 const COLOR: Record<WeekColor, string> = { none: c.chartEmpty, violet: c.accent, green: c.ok, yellow: c.warn, red: c.crit };
@@ -134,9 +135,12 @@ export function MetasView({ header, onClose }: { header?: ReactNode; onClose?: (
   const [detail, setDetail] = useState<string | null>(null);
   const [form, setForm] = useState<YearGoal | 'new' | null>(null);
   const [week, setWeek] = useState<number | null>(null);
+  const [outside, setOutside] = useState<'avisos' | 'widgets' | null>(null);
   const [error, setError] = useState<string | null>(null);
   useReportTarget('progreso');
 
+  if (outside === 'avisos') return <Recordatorios onClose={() => setOutside(null)} />;
+  if (outside === 'widgets') return <Widgets onClose={() => setOutside(null)} />;
   const open = y.goals?.find((g) => g.id === detail);
   if (open && y.state) {
     return (
@@ -183,7 +187,7 @@ export function MetasView({ header, onClose }: { header?: ReactNode; onClose?: (
             {st.weeks.map((w, i) => (
               <Pressable key={w.start} disabled={w.avg == null} onPress={() => setWeek(i)} accessibilityRole="button"
                 accessibilityLabel={'Semana del ' + shortDate(w.start) + ', ' + (w.avg == null ? 'sin datos' : COLOR_NAME[w.color] + ', ' + pctInt(w.avg) + ' por ciento')}
-                style={{ width: `${100 / 13}%`, height: 28, padding: 2 }}>
+                style={{ width: '7.69%' /* 13 por fila: con 100/13 Android pasa la última a otra línea */, height: 28, padding: 2 }}>
                 <View style={{ flex: 1, borderRadius: 5, backgroundColor: COLOR[w.color], opacity: w.status === 'future' ? 0.5 : 1, borderWidth: w.status === 'current' || w.recovered ? 2 : 0, borderColor: w.recovered ? c.a400 : c.text }} />
               </Pressable>
             ))}
@@ -225,6 +229,7 @@ export function MetasView({ header, onClose }: { header?: ReactNode; onClose?: (
       })}
       <Button variant={list.length ? 'secondary' : 'primary'} icon={Plus} label="Agregar una meta" onPress={() => setForm('new')} />
       {goals.length ? <BadgeGrid y={y} /> : null}
+      {goals.length && Platform.OS === 'android' ? <AvisosCard onOpen={setOutside} /> : null}
 
       <GoalForm key={form ? 'open' : 'closed'} value={form} y={y} onClose={() => setForm(null)} />
       <WeekSheet index={week} state={st} goals={goals} onMove={setWeek} onClose={() => setWeek(null)} />

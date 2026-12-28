@@ -4,6 +4,7 @@ import { newId, type Tables, type WeightUnit } from '@kova/domain';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { outbox, kova } from './client';
+import { DEVICE_KEY } from './deviceKey';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
@@ -29,7 +30,6 @@ interface SessionValue {
 }
 
 const Ctx = createContext<SessionValue | null>(null);
-const DEVICE_KEY = 'kova:device-id';
 
 /** Rejects if `p` does not settle in `ms`, naming the step so the UI can say what failed. */
 function withTimeout<T>(p: Promise<T>, ms: number, step: string): Promise<T> {

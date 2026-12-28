@@ -20,12 +20,12 @@ import { useReportTarget } from '../report';
 
 const ORDER: MetricKey[] = ['training', 'weight', 'food', 'sleep', 'steps', 'mood', 'habits', 'heart'];
 
-export function Progreso() {
+export function Progreso({ start = 'datos' }: { start?: 'datos' | 'metas' }) {
   const { prefs } = useSession();
   const units = prefs!.weight_unit;
   const today = localDate(new Date(), prefs!.time_zone);
   const [range, setRange] = useState<'30' | '90'>('30');
-  const [view, setView] = useState<'datos' | 'metas'>('datos');
+  const [view, setView] = useState<'datos' | 'metas'>(start);
   const [open, setOpen] = useState<MetricKey | null>(null);
   const [settings, setSettings] = useState(false);
   useReportTarget('progreso');
