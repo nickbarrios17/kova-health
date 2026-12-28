@@ -6103,6 +6103,10 @@ function createTracking({ sb, call, rpc, idempotent, parse: parse2 }) {
         goalValue: n(r.goal_value),
         reward: r.reward,
         rewardWeeks: r.reward_weeks,
+        rewardSince: r.reward_since ?? null,
+        rewardUnlocked: !!r.reward_unlocked_at,
+        rewardSeen: !!r.reward_seen_at,
+        rewardClaimed: !!r.reward_claimed_at,
         targets: r.year_goal_targets.map((t) => ({ from: t.effective_from, daysPerWeek: Number(t.days_per_week), targetValue: n(t.target_value) })).sort((a, b) => a.from.localeCompare(b.from)),
         days: byGoal.get(r.id) ?? []
       }));
@@ -6130,6 +6134,21 @@ function createTracking({ sb, call, rpc, idempotent, parse: parse2 }) {
         })
       );
     },
+    badges: async (year) => await call(sb.from("year_badges").select("badge, earned_on, seen_at").eq("year", year).order("earned_on")),
+    /** Entrenos del año hasta hoy (Kova y reloj). */
+    workoutCount: (year, today) => {
+      const from = firstMonday(year), last = addDays2(firstMonday(year + 1), -1);
+      return today < from ? Promise.resolve(0) : rpc("year_workout_count", { p_from: from, p_to: today > last ? last : today });
+    },
+    /** Guarda lo ganado (`yearAwards`). Idempotente: lo que ya estaba no cambia. */
+    award: (year, a) => idempotent(() => rpc("award_year_goals", { p_year: year, p_badges: a.badges, p_rewards: a.rewards })),
+    /** El aviso de estas insignias y recompensas ya se vio. */
+    seen: async (year, badges, rewards) => {
+      if (badges.length) await call(sb.from("year_badges").update({ seen_at: now() }).eq("year", year).in("badge", badges).is("seen_at", null).select("id"));
+      if (rewards.length) await call(sb.from("year_goals").update({ reward_seen_at: now() }).in("id", rewards).is("reward_seen_at", null).select("id"));
+    },
+    /** «Ya me lo di». */
+    claim: (id) => call(sb.from("year_goals").update({ reward_claimed_at: now() }).eq("id", id).select("id").single()),
     /** Deja de contar desde el lunes siguiente; si todavía no empezó, se borra. */
     end: (id, today) => rpc("end_year_goal", { p_id: id, p_from: nextMonday(today) })
   };

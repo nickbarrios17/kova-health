@@ -39,6 +39,8 @@ import {
   type SaveHabitInput,
   type SaveRecipeInput,
   type SaveYearGoalInput,
+  type BadgeKey,
+  type YearAwards,
   type YearGoal,
   type YearGoalDay,
 } from '@kova/domain';
@@ -196,7 +198,8 @@ export function createTracking({ sb, call, rpc, idempotent, parse }: TrackingDep
       return rows.map((r) => ({
         id: r.id, source: r.source, name: r.name, icon: r.icon, habitId: r.habit_id,
         startDate: r.start_date, endDate: r.end_date, startValue: n(r.start_value), goalValue: n(r.goal_value),
-        reward: r.reward, rewardWeeks: r.reward_weeks,
+        reward: r.reward, rewardWeeks: r.reward_weeks, rewardSince: r.reward_since ?? null,
+        rewardUnlocked: !!r.reward_unlocked_at, rewardSeen: !!r.reward_seen_at, rewardClaimed: !!r.reward_claimed_at,
         targets: (r.year_goal_targets as Array<Record<string, any>>)
           .map((t) => ({ from: t.effective_from as string, daysPerWeek: Number(t.days_per_week), targetValue: n(t.target_value) }))
           .sort((a, b) => a.from.localeCompare(b.from)),
@@ -215,6 +218,24 @@ export function createTracking({ sb, call, rpc, idempotent, parse }: TrackingDep
         }),
       );
     },
+    badges: async (year: number) =>
+      (await call(sb.from('year_badges').select('badge, earned_on, seen_at').eq('year', year).order('earned_on'))) as
+        Array<{ badge: BadgeKey; earned_on: string; seen_at: string | null }>,
+    /** Entrenos del año hasta hoy (Kova y reloj). */
+    workoutCount: (year: number, today: string) => {
+      const from = firstMonday(year), last = addDays(firstMonday(year + 1), -1);
+      return today < from ? Promise.resolve(0) : rpc<number>('year_workout_count', { p_from: from, p_to: today > last ? last : today });
+    },
+    /** Guarda lo ganado (`yearAwards`). Idempotente: lo que ya estaba no cambia. */
+    award: (year: number, a: YearAwards) =>
+      idempotent(() => rpc('award_year_goals', { p_year: year, p_badges: a.badges, p_rewards: a.rewards })),
+    /** El aviso de estas insignias y recompensas ya se vio. */
+    seen: async (year: number, badges: BadgeKey[], rewards: string[]) => {
+      if (badges.length) await call(sb.from('year_badges').update({ seen_at: now() }).eq('year', year).in('badge', badges).is('seen_at', null).select('id'));
+      if (rewards.length) await call(sb.from('year_goals').update({ reward_seen_at: now() }).in('id', rewards).is('reward_seen_at', null).select('id'));
+    },
+    /** «Ya me lo di». */
+    claim: (id: string) => call(sb.from('year_goals').update({ reward_claimed_at: now() }).eq('id', id).select('id').single()),
     /** Deja de contar desde el lunes siguiente; si todavía no empezó, se borra. */
     end: (id: string, today: string) => rpc('end_year_goal', { p_id: id, p_from: nextMonday(today) }),
   };

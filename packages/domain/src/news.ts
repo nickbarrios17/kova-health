@@ -23,6 +23,7 @@ export const NEWS: NewsDay[] = [
     date: '2026-12-27',
     items: [
       { title: 'Metas 2027', body: 'En Progreso → Metas 2027 elegís qué querés sostener este año: entrenar, llegar a la proteína, caminar, medir la cintura o lo que quieras marcar vos. La racha es una sola: cada semana cuenta si el promedio de tus metas llega al 70 %. Si una semana sale floja, la siguiente completa la recupera, una vez por mes. Empieza el lunes 4 de enero.', preview: true },
+      { title: 'Insignias y recompensas', body: 'Metas 2027 suma 15 insignias por rachas, semanas perfectas, días seguidos y entrenos. Y si escribís qué te regalás al sostener una meta, Kova te avisa cuando te lo ganaste.', preview: true },
     ],
   },
   {

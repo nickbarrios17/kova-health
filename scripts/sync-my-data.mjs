@@ -91,6 +91,7 @@ const TABLES = [
   { t: 'habit_logs', by: 'user_id', when: 'updated_at' },
   { t: 'year_goals', by: 'user_id', when: 'updated_at' },
   { t: 'year_goal_targets', by: 'user_id', when: 'updated_at' },
+  { t: 'year_badges', by: 'user_id', when: 'updated_at' },
   { t: 'body_measurements', by: 'user_id', when: 'updated_at' },
   { t: 'health_observations', by: 'user_id', when: 'updated_at' },
   { t: 'water_logs', by: 'user_id' },
