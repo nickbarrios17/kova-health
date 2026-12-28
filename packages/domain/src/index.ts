@@ -5,6 +5,8 @@ export * from './workout.js';
 export * from './schemas.js';
 export * from './nutrition.js';
 export * from './habits.js';
+export * from './yearGoals.js';
+export * from './yearReminders.js';
 export * from './format.js';
 export * from './insights.js';
 export * from './energy.js';

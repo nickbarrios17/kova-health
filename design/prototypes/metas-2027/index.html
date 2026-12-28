@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Metas 2027 en Kova Health</title>
+<meta name="claude:search" content="Mockup interactivo de Metas 2027 para la app Kova Health. Se crean metas automáticas o manuales, se marcan días y se simulan semanas completas, a medias o flojas para ver una racha general según el promedio semanal, un semáforo por semana, revancha, insignias, recompensas personales, recordatorios, notificaciones y widgets. Pantalla oscura de celular con un simulador al lado.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<style>
+:root{color-scheme:dark;--bg:#161826;--surface:#232532;--raised:#2C2F3F;--nav:#1C1E2C;--ink:#e9e9ed;--mut:#b2b6ca;--dim:#9397ab;--line:rgba(233,233,237,.16);--acc:#9184d9;--btn:#5d5294;--vio:#b5abfc;--soft:#2A2843;--track:#3A3466;--ok:#6FD6A3;--okS:#1D3A2E;--warn:#EFC173;--warnS:#3A3020;--empty:#3A3D4C;--red:#F08A78}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0f111b;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}h2{font-size:17px;font-weight:600;line-height:1.3}h3{font-size:15px;font-weight:600;line-height:1.4}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;text-align:inherit}
+:focus-visible{outline:2px solid var(--vio);outline-offset:2px}
+.m{color:var(--mut)}.s{font-size:13px}.d{color:var(--dim)}.v{color:var(--vio)}.okc{color:var(--ok)}.wc{color:var(--warn)}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.g{flex:1}.col{display:grid;gap:12px}
+.b{min-height:48px;padding:0 16px;border-radius:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn);color:#fff}
+.b:hover{background:#6B60A8}.b.o{background:none;border:1px solid rgba(233,233,237,.24);color:var(--ink);font-weight:500}.b.o:hover{background:rgba(233,233,237,.06)}.b.t{background:none;color:var(--vio);font-weight:500;padding:0 8px}.b.w{width:100%}.b:disabled{background:var(--raised);color:var(--dim);cursor:default}
+i[class^=ph]{font-size:20px;line-height:1;flex:none}
+/* marco */
+#all{min-height:100dvh;display:grid;justify-content:center;align-content:center;grid-template-columns:minmax(0,390px) minmax(0,340px);gap:56px;padding:28px}
+#phone{height:min(820px,calc(100dvh - 56px));background:var(--bg);border-radius:40px;box-shadow:0 0 0 9px #262938,0 30px 80px rgba(0,0,0,.5);overflow:hidden;position:relative;display:flex;flex-direction:column}
+#scr{flex:1;overflow-y:auto;padding:22px 16px 32px;display:flex;flex-direction:column;gap:22px;scrollbar-width:none}
+#scr>*{flex:none}
+#nav{display:flex;height:76px;background:var(--nav);border-top:1px solid rgba(233,233,237,.08);flex:none}
+#nav button{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;color:var(--mut)}
+#nav span{width:56px;height:30px;border-radius:15px;display:grid;place-items:center}#nav [aria-selected=true]{color:var(--ink);font-weight:600}#nav [aria-selected=true] span{background:var(--track)}
+#phone.home{background:linear-gradient(165deg,#24405c,#3a3466 48%,#7a4a63)}#phone.home #nav{display:none}
+.clk{text-align:center;padding:14px 0 4px}.clk b{display:block;font-size:68px;font-weight:500;line-height:1;letter-spacing:-.03em}
+.nt{background:rgba(28,30,44,.92);border-radius:20px;padding:12px 14px;display:grid;gap:6px}.nt .b{min-height:44px;font-size:14px}
+.wg{background:var(--bg);border-radius:24px;padding:14px;display:grid;gap:10px;align-content:space-between}
+.wgs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wgs>.l{grid-column:1/-1}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;width:100%}.ck>i{font-size:26px!important}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--empty);padding:4px;flex:none;transition:background .12s}.sw::after{content:"";display:block;width:24px;height:24px;border-radius:12px;background:#fff;transition:transform .12s}[aria-checked=true] .sw{background:var(--btn)}[aria-checked=true] .sw::after{transform:translateX(20px)}
+.set{display:flex;align-items:center;gap:12px;width:100%;min-height:56px}
+/* simulador */
+#sim{align-self:center;display:grid;gap:18px}#sim h1{font-size:32px;line-height:1.08;font-weight:600;letter-spacing:-.02em}
+#acts{display:grid;gap:8px}#acts .b{justify-content:flex-start}
+/* piezas */
+.card{background:var(--surface);border-radius:18px;padding:16px;display:grid;gap:12px;width:100%}
+.new{position:relative}.hero{background:var(--track);border-radius:24px;padding:18px;display:grid;gap:16px;width:100%}
+.big{font-size:52px;font-weight:600;line-height:.95;letter-spacing:-.03em}
+.yr{display:grid;grid-template-columns:repeat(13,1fr);margin:-3px}.yr button,.yr span{display:block;padding:3px;border-radius:7px}.yr button:disabled{cursor:default}.yr b,.lv{display:block;aspect-ratio:1;border-radius:5px;overflow:hidden;position:relative;background:rgba(255,255,255,.1)}
+.yr b::after,.lv::after{content:"";position:absolute;inset:auto 0 0;height:var(--h);background:var(--k)}.yr .now b{box-shadow:0 0 0 2px #fff}.yr .r b{box-shadow:0 0 0 2px var(--vio)}
+.lv{width:44px;border-radius:12px;flex:none;background:var(--empty)}.rc{color:var(--red)}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#d2cefd}.key b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.ic{width:42px;height:42px;border-radius:12px;background:var(--soft);color:var(--vio);display:grid;place-items:center;flex:none}
+.bar{height:8px;border-radius:4px;background:var(--empty);overflow:hidden}.bar b{display:block;height:100%;border-radius:4px;background:var(--acc)}.bar.f b{background:var(--ok)}
+.pips{display:flex;gap:6px}.pips>*{flex:1;height:10px;border-radius:5px;background:var(--empty)}.pips .on{background:var(--acc)}.pips .x{box-shadow:inset 0 0 0 1.5px var(--warn);background:none}.pips .x.on{background:var(--warn)}
+.days{display:flex;gap:4px}.days button{flex:1;height:44px;border-radius:12px;background:var(--raised);text-align:center;font-size:13px;color:var(--mut)}.days span{flex:1;height:32px;border-radius:10px;background:var(--raised);display:grid;place-items:center;font-size:13px;color:var(--dim)}.days .on{background:var(--btn);color:#fff;font-weight:600}
+.rev{background:var(--warnS);border-radius:14px;padding:12px 14px;display:flex;gap:10px}
+.gift{border-top:1px dashed var(--line);padding-top:12px;display:flex;gap:10px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;padding:2px;gap:2px}.seg button{flex:1;min-height:42px;border-radius:9px;text-align:center;font-size:14px;color:var(--mut)}.seg [aria-pressed=true]{background:var(--raised);color:var(--ink);font-weight:600}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tiles .card{gap:6px;align-content:start}.num{font-size:24px;font-weight:600;line-height:1.1}
+.bad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}.bad button{display:grid;justify-items:center;gap:6px;text-align:center;font-size:13px;line-height:1.3;align-content:start}
+.med{width:72px;height:78px;position:relative;display:grid;place-items:center}.med svg{position:absolute;inset:0}.med i{position:relative;font-size:28px!important}
+.off{color:var(--dim)}.pick{display:flex;gap:12px;align-items:center;width:100%;padding:12px;border-radius:14px;background:var(--surface);border:1.5px solid transparent;min-height:66px}.pick[aria-pressed=true]{border-color:var(--acc);background:var(--soft)}
+label{display:grid;gap:6px;font-size:13px;color:var(--mut);font-weight:500}input{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:var(--ink);width:100%}
+.step{display:flex;align-items:center;gap:8px}.step button{width:48px;height:48px;border-radius:12px;background:var(--raised);display:grid;place-items:center}.step b{flex:1;text-align:center;font-size:17px}
+.x44{width:44px;height:44px;border-radius:12px;background:var(--raised);display:grid;place-items:center;flex:none}
+#sheet{position:absolute;inset:0;background:rgba(10,11,18,.72);display:flex;align-items:flex-end;z-index:5}#sheet[hidden]{display:none}
+#sheet>div{background:var(--surface);border-radius:24px 24px 0 0;padding:28px 20px 24px;width:100%;display:grid;gap:14px;justify-items:center;text-align:center;animation:up .32s ease-out}
+#sheet>.wk{justify-items:stretch;text-align:left}#sheet .med{width:132px;height:143px}#sheet .med i{font-size:52px!important}#sheet .big{font-size:26px;line-height:1.15;letter-spacing:0}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:860px){body{background:var(--bg)}#all{display:flex;flex-direction:column;gap:0;padding:0;height:100dvh;min-height:0}
+#sim{order:-1;align-self:stretch;padding:8px 12px 10px;gap:6px;background:#0f111b}#sim h1,#sim .long{display:none}#acts{grid-template-columns:repeat(4,1fr);gap:6px}#acts .b{font-size:13px;min-height:44px;padding:0 4px;justify-content:center;text-align:center;line-height:1.2}#acts i{display:none}#acts .z{display:none}
+#phone{flex:1;height:auto;min-height:0;border-radius:0;box-shadow:none}}
+@media(min-width:861px){#zm{display:none}}
+</style></head><body>
+<div id="all"><main id="phone"><div id="scr"></div><div id="nav" role="tablist"></div><div id="sheet" role="dialog" aria-modal="true" aria-label="Aviso" hidden></div></main>
+<aside id="sim"><h1>Metas 2027</h1><p class="m long">Mockup para probar. Los datos son de ejemplo y nada se guarda en tu cuenta. Con estos botones hacés pasar el tiempo.</p>
+<div class="row sp"><b id="wk" class="s"></b><span class="row" id="zm" style="gap:16px;flex:none"><button class="s v" data-a="home" style="min-height:32px">Widgets</button><button class="s v" data-a="zero" style="min-height:32px">Reiniciar</button></span></div>
+<div id="acts"><button class="b" data-a="train"><i class="ph ph-barbell"></i>Sumar entreno</button><button class="b o" data-a="good"><i class="ph ph-check-circle"></i>Semana completa</button><button class="b o" data-a="half"><i class="ph ph-circle-half"></i>Semana a medias</button><button class="b o" data-a="bad"><i class="ph ph-x-circle"></i>Semana floja</button><button class="b o z" data-a="home"><i class="ph ph-device-mobile"></i>Ver pantalla de inicio</button><button class="b t z" data-a="zero">Empezar de cero</button><button class="b t z" data-a="demo">Volver al ejemplo</button></div>
+<p class="s d long">La racha es una sola y sigue si el promedio de tus metas llega al 70 %. A medias deja una meta floja y las demás completas. Floja corta la racha y activa la revancha.</p></aside></div>
+<script>{
+const $=q=>document.querySelector(q),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const I=(n,f)=>`<i class="ph${f?'-fill':''} ph-${n}" aria-hidden="true"></i>`;
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const wd=w=>new Date(2027,0,4+7*w),mon=w=>wd(Math.min(w,51)).getMonth(),fd=d=>d.getDate()+' de '+MES[d.getMonth()];
+const pl=(n,a,b)=>n+' '+(n===1?a:b);
+const TPL=[
+ {k:'train',n:'Entrenar',ic:'barbell',auto:1,target:4,h:'Kova cuenta tus sesiones'},
+ {k:'protein',n:'Llegar a la proteína',ic:'fork-knife',auto:1,target:5,h:'Sale de tu registro de comida'},
+ {k:'steps',n:'Caminar 8000 pasos',ic:'footprints',auto:1,target:5,h:'Sale del reloj o del celular'},
+ {k:'waist',n:'Bajar cintura',ic:'ruler',auto:1,body:1,h:'Opcional. Te medís una vez por semana'},
+ {k:'free',n:'',ic:'pencil-simple',target:3,h:'La escribís y la marcás vos'}];
+const H=(n,l)=>l.map(c=>({c,n}));
+const demo=()=>({v:3,w:6,trains:22,tab:'hoy',view:'metas',sub:null,streak:5,rev:0,recM:-1,rc:[],run:4,pf:1,got:{w1:1,m1:1,p1:1},goals:[
+ {id:1,k:'train',n:'Entrenar',ic:'barbell',auto:1,target:4,days:[1,0,1,0,0,0,0],streak:5,hist:H(4,[2,3,4,4,3,4]),rw:'Remera nueva para entrenar',at:8},
+ {id:2,k:'free',n:'Leer antes de dormir',ic:'book-open',target:5,days:[1,0,1,0,0,0,0],streak:3,hist:H(5,[1,4,1,4,5,5]),rw:'Una tarde sin hacer nada',at:4},
+ {id:3,k:'waist',n:'Bajar cintura',ic:'ruler',auto:1,body:1,target:1,days:[0,0,0,0,0,0,0],streak:6,from:100,now:98.2,to:95,hist:H(1,[1,1,1,1,1,1]),rw:'Una campera nueva'}]});
+const zero=()=>({v:3,streak:0,rev:0,recM:-1,rc:[],w:0,trains:0,tab:'progreso',view:'metas',sub:null,run:0,pf:0,got:{},goals:[]});
+let S;try{S=JSON.parse(localStorage.getItem('kova-metas-1'))}catch{}S=window.claude?.hot?.data||S||demo();
+// Pasa lo guardado con versiones anteriores del mockup al formato nuevo.
+if((S.v||1)<2){S.v=2;S.run=S.pf=0;S.goals.forEach(g=>{if(g.body)return;g.hist=g.hist.map(h=>h?{c:h==='ok'?g.target:0,n:g.target,r:h==='rec'?1:0}:0);g.days=g.days||Array.from({length:7},(_,i)=>i<(g.done||0)?1:0)})}
+window.claude?.hot?.snapshot?.(()=>S);if(S.v<3){S.v=3;Object.assign(S,{streak:0,rev:0,recM:-1,rc:[]});
+ S.goals.forEach(g=>{if(g.body){g.target=1;g.streak=0;g.hist=[];g.days=Array(7).fill(0)}g.hist.forEach((h,w)=>{if(h&&h.r&&!S.rc.includes(w))S.rc.push(w)});g.streak=g.rev||g.streak;delete g.rev});
+ for(let w=0;w<S.w;w++){const r=S.goals.map(g=>g.hist[w]).filter(Boolean);if(r.length)S.streak=r.reduce((a,h)=>a+Math.min(1,h.c/h.n),0)/r.length>=.7||S.rc.includes(w)?S.streak+1:0}}
+S.rem=S.rem||{day:1,risk:1,rev:1,sun:1,h:20};
+let Q=[],sel=null;
+const cnt=g=>g.days.filter(Boolean).length,min=g=>Math.ceil(g.target*.7-1e-9),
+ tone=p=>p>=1?'var(--ok)':p>=.7?'var(--warn)':'var(--red)',lab=p=>p>=1?'Completa':p>=.7?'Racha a salvo':p>0?'Menos del 70 %':'Sin actividad',tc=p=>p>=1?'okc':p>=.7?'wc':'rc',tn=(p,now)=>now&&p<.7?'var(--vio)':tone(p),lvl=(p,now)=>`--k:${tn(p,now)};--h:${Math.max(18,Math.round(Math.min(1,p)*100))}%`,
+ ORD={train:[0,2,4,6,1,3,5]},fill=(g,n)=>{for(const i of ORD[g.k]||[1,3,5,0,2,4,6]){if(cnt(g)>=n)break;g.days[i]=1}},
+ habits=()=>S.goals,need=g=>g.target;
+const BADGES=[
+ {k:'w1',g:'Rachas',n:'Primera semana',ic:'flag',h:'Cerrá una semana con un promedio de 70 % o más.'},
+ {k:'m1',g:'Rachas',n:'Mes firme',ic:'flame',h:'Llegá a cuatro semanas seguidas de racha.'},
+ {k:'q1',g:'Rachas',n:'Trimestre',ic:'mountains',h:'Llegá a doce semanas seguidas de racha.'},
+ {k:'half',g:'Rachas',n:'Medio año',ic:'sun-horizon',h:'Llegá a veintiséis semanas seguidas de racha.'},
+ {k:'yr',g:'Rachas',n:'2027 entero',ic:'crown-simple',h:'Llegá a la última semana con una racha viva.',c:'w'},
+ {k:'rv',g:'Rachas',n:'Revancha',ic:'arrow-counter-clockwise',h:'Recuperá una racha con la semana de revancha.',c:'w'},
+ {k:'p1',g:'Semanas perfectas',n:'Semana perfecta',ic:'star',h:'Cumplí todas tus metas al 100 % en una semana.',c:'o'},
+ {k:'p5',g:'Semanas perfectas',n:'5 perfectas',ic:'medal',h:'Sumá cinco semanas perfectas seguidas.',c:'o'},
+ {k:'p12',g:'Semanas perfectas',n:'12 perfectas',ic:'diamond',h:'Sumá doce semanas perfectas seguidas.',c:'o'},
+ {k:'d7',g:'Días seguidos',n:'7 días',ic:'calendar-check',h:'Sumá siete días seguidos cumpliendo al menos una meta.'},
+ {k:'d30',g:'Días seguidos',n:'30 días',ic:'calendar-star',h:'Sumá treinta días seguidos cumpliendo al menos una meta.'},
+ {k:'d100',g:'Días seguidos',n:'100 días',ic:'rocket',h:'Sumá cien días seguidos cumpliendo al menos una meta.',c:'w'},
+ {k:'t25',g:'Entrenos y premios',n:'25 entrenos',ic:'barbell',h:'Sumá 25 sesiones en el año.'},
+ {k:'t100',g:'Entrenos y premios',n:'100 entrenos',ic:'lightning',h:'Sumá 100 sesiones en el año.'},
+ {k:'gift',g:'Entrenos y premios',n:'Te lo ganaste',ic:'gift',h:'Desbloqueá tu primera recompensa.',c:'o'}];
+const med=(b,on)=>{const f=!on?'#2C2F3F':b.c==='w'?'#EFC173':b.c==='o'?'#6FD6A3':'#9184d9',e=!on?'#3f424d':b.c==='w'?'#a87f35':b.c==='o'?'#3d8f69':'#5d5294';
+ return `<span class="med" style="color:${on?'#161826':'#75798c'}"><svg viewBox="0 0 72 78" aria-hidden="true"><path d="M36 5 66 21V57L36 74 6 57V21Z" fill="${e}" stroke="${e}" stroke-width="8" stroke-linejoin="round"/><path d="M36 5 66 21V52L36 69 6 52V21Z" fill="${f}" stroke="${f}" stroke-width="6" stroke-linejoin="round"/></svg>${I(b.ic,on)}</span>`};
+const win=k=>{if(!S.got[k]){S.got[k]=1;const b=BADGES.find(x=>x.k===k);Q.push({b,t:b.n,p:'Insignia nueva. '+b.h.replace(/^Cumplí /,'Cumpliste ').replace(/^Cerrá /,'Cerraste ').replace(/^Recuperá/,'Recuperaste').replace(/^Sumá/,'Sumaste').replace(/^Desbloqueá/,'Desbloqueaste').replace(/^Llegá /,'Llegaste ')})}};
+const prize=g=>{if(g.rw&&!g.open){g.open=1;Q.push({b:{ic:'gift',c:'o'},t:g.rw,p:'Te lo prometiste por «'+g.n+'» y lo cumpliste. Es tuyo.',id:g.id});win('gift')}};
+// Días seguidos con al menos una meta cumplida, hasta el último día marcado (o hasta el domingo al cerrar).
+function dayRun(end){let r=S.run,m=r,last=-1;const u=Array.from({length:7},(_,i)=>S.goals.some(g=>!g.body&&g.days[i]));u.forEach((x,i)=>{if(x)last=i});
+ for(let i=0;i<(end?7:last+1);i++){r=u[i]?r+1:0;m=Math.max(m,r)}
+ if(m>=7)win('d7');if(m>=30)win('d30');if(m>=100)win('d100');return r}
+function trains(n){S.trains+=n;if(S.trains>=25)win('t25');if(S.trains>=100)win('t100')}
+function addTrain(){trains(1);const g=S.goals.find(g=>g.k==='train');if(g)fill(g,Math.min(7,cnt(g)+1));dayRun()}
+const r6=x=>Math.round(x*1e6)/1e6,avg=()=>{const h=habits();return h.length?r6(h.reduce((a,g)=>a+Math.min(1,cnt(g)/need(g)),0)/h.length):0};
+const trim=(g,n)=>{if(cnt(g)<n)fill(g,n);else{let k=0;g.days=g.days.map(d=>d&&k++<n?1:0)}};
+// q: 1 completa, .75 una meta floja y el resto al 100 %, 0 floja
+function close(q){
+ const hs=habits();if(S.w>=52||!hs.length)return;const nm=mon(S.w+1),b0=S.goals.filter(g=>g.k==='train').map(cnt)[0]||0;
+ if(q)hs.forEach(g=>{if(cnt(g)<need(g))fill(g,need(g))});
+ if(q===.75){const g=[...hs].reverse().find(g=>!g.body)||hs[0];let n=hs.length>1?Math.floor(g.target/2):min(g);trim(g,n);while(avg()<.7)trim(g,++n)}
+ if(!q)hs.forEach(g=>trim(g,Math.max(0,min(g)-2)));
+ const tr=S.goals.find(g=>g.k==='train');trains(tr?Math.max(0,cnt(tr)-b0):0);
+ S.run=dayRun(1);const p=avg(),safe=p>=.7,full=p>=1;
+ S.goals.forEach(g=>{if(g.body&&q){g.now=Math.max(g.to,+(g.now-.4).toFixed(1));if(g.now<=g.to)prize(g)}});
+ hs.forEach(g=>{while(g.hist.length<S.w)g.hist.push(0);g.hist[S.w]={c:cnt(g),n:need(g)};
+  // La racha de cada meta es un dato aparte. La revancha también la recupera.
+  const o=g.streak;g.streak=cnt(g)>=min(g)?(S.rev&&full&&g.sv?g.sv:o)+1:0;g.sv=!safe&&!S.rev&&!g.streak?o:0;
+  if(g.rw&&!g.body&&g.streak>=g.at)prize(g)});
+ if(S.rev){
+  if(full){S.rc.push(S.w-1);S.streak=S.rev+1;win('rv')}
+  else{S.streak=safe?1:0;Q.push({b:{ic:'flame',off:1},t:'La racha volvió a '+S.streak,p:'Esta semana cerraste en '+Math.floor(p*100)+' % y la revancha pedía 100 %. Lo que hiciste este año sigue contando, y tus insignias también.'})}
+  S.rev=0}
+ else if(safe)S.streak++;
+ else{if(S.streak>0&&S.recM!==nm&&S.w<51){S.rev=S.streak;S.recM=nm;Q.push({b:{ic:'arrow-counter-clockwise',c:'w'},t:'Tenés revancha',p:`Cerraste la semana en ${Math.floor(p*100)} % y tu racha de ${pl(S.rev,'semana','semanas')} quedó en pausa. Completá esta semana al 100 % y la recuperás.`})}
+  else if(S.streak>0)Q.push({b:{ic:'flame',off:1},t:'La racha volvió a 0',p:'Ya usaste la revancha de este mes. La próxima se habilita el mes que viene.'});S.streak=0}
+ if(safe)win('w1');if(S.streak>=4)win('m1');if(S.streak>=12)win('q1');if(S.streak>=26)win('half');
+ S.pf=full?S.pf+1:0;if(S.pf>=1)win('p1');if(S.pf>=5)win('p5');if(S.pf>=12)win('p12');
+ hs.forEach(g=>g.days=Array(7).fill(0));
+ S.w++;if(S.w>=52&&S.streak>0)win('yr')}
+const gift=g=>!g.rw?'':`<div class="gift"><span class="${g.open?'okc':'v'}">${I(g.claim?'check-circle':g.open?'gift':'lock-simple',g.open)}</span><div class="g"><div>${esc(g.rw)}</div><div class="s ${g.open?'okc':'m'}">${g.claim?'Ya te lo diste':g.open?'Desbloqueada':g.body?'Al llegar a '+g.to+' cm':(l=>l>0?'Falta'+(l===1?'':'n')+' '+pl(l,'semana seguida','semanas seguidas')+' de esta meta':'')(g.at-(g.streak||S.rev&&g.sv||0))}</div></div></div>`;
+const prog=g=>{if(g.body){const p=Math.round((g.from-g.now)/(g.from-g.to)*100);return `<div class="bar ${p>=100?'f':''}"><b style="width:${p}%"></b></div><div class="row sp s m"><span>${g.from} cm</span><b style="color:var(--ink)">${g.now} cm de tendencia</b><span>${g.to} cm</span></div>`}
+ const n=need(g),c=cnt(g);return `<div class="pips">${Array.from({length:n},(_,i)=>`<span class="${i<c?'on':''} ${i>=g.target?'x':''}"></span>`).join('')}</div>`};
+const rev=()=>S.rev?`<div class="rev"><span class="wc">${I('arrow-counter-clockwise')}</span><div class="s"><b class="wc">Semana de revancha</b><div>Completala al 100 % y recuperás tu racha de ${pl(S.rev,'semana','semanas')}.</div></div></div>`:'';
+const meas=g=>`<button class="b o" data-a="meas" data-v="${g.id}">${cnt(g)?I('check')+'Medida de esta semana anotada':'Anotar la medida de esta semana'}</button>`;
+const weekMsg=()=>{const p=avg(),n=Math.floor(p*100);return p>=1?'Semana completa':S.rev?`Vas ${n} %. Necesitás 100 % para recuperarla`:p>=.7?`Vas ${n} %. Racha a salvo`:`Vas ${n} %. Con 70 % seguís la racha`};
+const perc=g=>Math.floor(Math.min(1,cnt(g)/need(g))*100);
+const card=g=>`<div class="card"><button class="row" data-a="open" data-v="${g.id}"><span class="ic">${I(g.ic)}</span><span class="g"><h3>${esc(g.n)}</h3><span class="s m">${g.body?(cnt(g)?'Medida anotada, 100 %':'Falta la medida, 0 %'):`${cnt(g)} de ${need(g)} esta semana, ${perc(g)} %`}</span></span>${g.streak?`<span class="row s d" style="gap:3px" aria-label="${pl(g.streak,'semana seguida','semanas seguidas')} en esta meta">${I('flame')}${g.streak}</span>`:''}</button>${prog(g)}${g.body?meas(g):days(g)}${gift(g)}</div>`;
+const days=g=>g.auto?`<div class="days" aria-label="Días con registro">${[...'LMMJVSD'].map((d,i)=>`<span class="${g.days[i]?'on':''}">${g.days[i]?'✓':d}</span>`).join('')}</div>`:`<div class="days">${[...'LMMJVSD'].map((d,i)=>`<button data-a="day" data-v="${g.id}-${i}" class="${g.days[i]?'on':''}" aria-pressed="${!!g.days[i]}" aria-label="Día ${i+1}">${g.days[i]?'✓':d}</button>`).join('')}</div>`;
+const rows=w=>habits().map(g=>{const h=w===S.w?{c:cnt(g),n:need(g)}:g.hist[w];return h?{g,...h}:0}).filter(Boolean);
+const pct=w=>{const r=rows(w);return r.length?r6(r.reduce((a,x)=>a+Math.min(1,x.c/x.n),0)/r.length):null};
+const year=()=>`<div class="yr">${Array.from({length:52},(_,w)=>{const p=w<=S.w?pct(w):null,now=w===S.w,r=S.rc.includes(w);return `<button data-a="week" data-v="${w}" class="${now?'now':''} ${r?'r':''}" ${p===null?'disabled':''} aria-label="Semana ${w+1}${p===null?'':', '+Math.round(p*100)+' por ciento'}"><b style="${p===null||now&&!p?'--h:0%':lvl(p,now)}"></b></button>`}).join('')}</div>`;
+const weekSheet=w=>{const p=pct(w),n=Math.floor(p*100+1e-9),now=w===S.w;return `<div class="wk"><div class="row sp"><button class="x44" data-a="wmove" data-v="-1" aria-label="Semana anterior" ${w<1||pct(w-1)===null?'disabled style="opacity:.35"':''}>${I('caret-left')}</button><div style="text-align:center"><h2>Semana ${w+1}</h2><span class="s m">Desde el ${fd(wd(w))}</span></div><button class="x44" data-a="wmove" data-v="1" aria-label="Semana siguiente" ${w>=S.w||pct(w+1)===null?'disabled style="opacity:.35"':''}>${I('caret-right')}</button></div>
+<div class="row" style="gap:14px"><span class="lv" style="${lvl(p,now)}"></span><div><span class="num">${n} %</span><div class="s ${now?'m':tc(p)}">${now?'En curso':lab(p)}</div></div></div>
+${rows(w).map(x=>{const q=x.c/x.n;return `<div class="col" style="gap:6px"><div class="row sp"><span>${esc(x.g.n)}</span><b class="${now?'':tc(q)}">${x.c} de ${x.n}</b></div><div class="bar"><b style="width:${Math.min(100,q*100)}%;background:${tn(q,now)}"></b></div></div>`}).join('')}
+${rows(w).length>1?`<p class="s m">El ${n} % es el promedio de ${rows(w).length} metas.</p>`:''}${S.rc.includes(w)?'<p class="s v">Recuperaste esta semana con la revancha.</p>':''}
+<button class="b o w" data-a="wclose">Cerrar</button></div>`};
+const hero=()=>{const n=S.rev||S.streak;return `<section class="hero"><div class="row" style="align-items:flex-end;gap:12px"><span class="big">${n}</span><div class="g"><h2>${n===1?'semana seguida':'semanas seguidas'}</h2><div class="s" style="color:#d2cefd">${S.rev?'Racha en pausa. ':''}${weekMsg()}</div></div></div>${rev()}${year()}<div class="key"><span><b style="background:var(--ok)"></b>100 %</span><span><b style="background:var(--warn)"></b>70 % o más</span><span><b style="background:var(--red)"></b>Menos</span><span><b style="box-shadow:0 0 0 2px var(--vio)"></b>Recuperada</span></div><p class="s" style="color:#d2cefd">El color es el promedio de tus metas. Tocá una semana para ver el detalle.</p></section>`};
+const empty=()=>`<section class="hero"><h2 style="font-size:26px;line-height:1.15">¿Qué querés sostener en 2027?</h2>${year()}<p style="color:#d2cefd">Cada cuadradito es una semana. Elegí una meta, poné tu recompensa y empezá a llenarlo.</p><button class="b w" data-a="new">${I('plus')}Crear mi primera meta</button></section>`;
+const tile=(ic,n,v,u,h)=>`<div class="card"><div class="row s" style="gap:6px"><span class="v">${I(ic)}</span>${n}</div><div><span class="num">${v}</span> <span class="s m">${u}</span></div><div class="s m">${h}</div></div>`;
+const V={
+hoy(){const g=S.goals.length,p=avg(),t=S.goals.find(x=>x.k==='train');return `<header class="row sp"><div><div class="s m">Semana del ${fd(wd(Math.min(S.w,51)))}</div><h1 style="font-size:26px;font-weight:600;line-height:1.2">Hola</h1></div><span class="x44">${I('gear-six')}</span></header>
+<section class="card" style="border-radius:24px;padding:18px"><div class="s m">Plan de hoy</div><h2>Espalda y bíceps</h2><p class="s m">Remo con pecho apoyado 3 × 8 · Dorsalera 4 × 10 · Curl martillo 3 × 10</p><button class="b w" data-a="train">${I('play')}Empezar Espalda y bíceps</button></section>
+<button class="hero" data-a="goals">${g?`<span class="row sp"><h2>Metas 2027</h2>${I('caret-right')}</span><span class="row" style="gap:14px"><span class="big">${S.rev||S.streak}</span><span class="g"><b>${S.rev?'Racha en pausa':S.streak===1?'semana seguida':'semanas seguidas'}</b><br><span class="s" style="color:#d2cefd">${weekMsg()}</span></span></span><span class="bar" style="background:rgba(255,255,255,.12);position:relative;display:block"><b style="width:${Math.round(p*100)}%;background:${p>=.7?tone(p):'var(--vio)'}"></b><span style="position:absolute;left:70%;top:0;bottom:0;width:2px;background:#fff"></span></span>`:`<span class="row sp"><h2>Metas 2027</h2>${I('caret-right')}</span><span style="color:#d2cefd">Elegí qué querés sostener este año y ponele un premio.</span>`}</button>
+<section class="col"><h2>Progreso de hoy</h2><div class="tiles">${tile('footprints','Pasos','6240','','de 8000')}${tile('moon','Sueño','7 h 10','','Anoche')}${tile('fork-knife','Comida','1480','kcal','de 2300')}${tile('barbell','Entreno',t?cnt(t):0,'sesiones','Esta semana')}</div></section>`},
+entrenar:()=>stub('barbell','Entrenar'),comida:()=>stub('fork-knife','Comida'),
+progreso(){return `<h1 style="font-size:26px;font-weight:600;line-height:1.2">Progreso</h1><div class="seg"><button data-a="view" data-v="datos" aria-pressed="${S.view==='datos'}">Datos</button><button data-a="view" data-v="metas" aria-pressed="${S.view==='metas'}">Metas 2027</button></div>`+(S.view==='datos'?`<div class="card" style="justify-items:center;text-align:center;padding:36px 20px"><span class="v">${I('chart-line-up')}</span><h2>Tus gráficos de siempre</h2><p class="m">Esta parte queda igual que hoy.</p></div>`:!S.goals.length?empty():hero()+`<section class="col"><div class="row sp"><h2>Mis metas</h2><button class="b t" data-a="new">${I('plus')}Nueva</button></div>${S.goals.map(card).join('')}</section>`)+(S.view==='metas'?`<section class="col"><div class="row sp"><h2>Insignias</h2><span class="s m">${Object.keys(S.got).length} de ${BADGES.length}</span></div>${[...new Set(BADGES.map(b=>b.g))].map(x=>`<div class="card"><h3>${x}</h3><div class="bad">${BADGES.filter(b=>b.g===x).map(b=>`<button data-a="badge" data-v="${b.k}" class="${S.got[b.k]?'':'off'}">${med(b,S.got[b.k])}${b.n}</button>`).join('')}</div></div>`).join('')}</section><section class="col"><h2>Avisos y widgets</h2><div class="card" style="padding:4px 16px"><button class="set" data-a="rem"><span class="v">${I('bell')}</span><span class="g">Recordatorios<br><span class="s m">${remSum()}</span></span>${I('caret-right')}</button><button class="set" data-a="home"><span class="v">${I('squares-four')}</span><span class="g">Widgets<br><span class="s m">Mirá cómo quedan en tu inicio</span></span>${I('caret-right')}</button></div></section>`:'')},
+rec(){const r=S.rem;return top('Recordatorios')+`<div class="card" style="padding:4px 16px">${REM.map(([k,n,h])=>`<button class="set" role="switch" data-a="tog" data-v="${k}" aria-checked="${!!r[k]}"><span class="g">${n}<br><span class="s m">${h}</span></span><span class="sw"></span></button>`).join('')}</div>
+${r.day?`<section class="col"><h2>Hora del recordatorio diario</h2><div class="step"><button data-a="hr" data-v="-1" aria-label="Una hora antes">${I('minus')}</button><b>${r.h}:00</b><button data-a="hr" data-v="1" aria-label="Una hora después">${I('plus')}</button></div></section>`:''}
+<p class="s m">Como mucho uno por día, y nunca entre las 22 y las 8. Si ya cumpliste, ese día no te avisamos.</p><button class="b o w" data-a="home">Ver cómo llegan</button>`},
+home(){const p=avg(),n=Math.floor(p*100),r=S.rem,G=S.goals,man=G.filter(g=>!g.auto),plan=missing(),C=2*Math.PI*30;
+ const note=(t,b,x='')=>`<div class="nt"><button data-a="goals" class="row s m" style="gap:6px;min-height:28px">${I('bell')}Kova Health, ahora</button><b>${t}</b><p class="s m">${b}</p>${x}</div>`;
+ const N=[];if(G.length){
+  if(r.rev&&S.rev)N.push(note('Semana de revancha',`Vas ${n} %. Completá la semana al 100 % y recuperás tu racha de ${pl(S.rev,'semana','semanas')}.`));
+  else if(r.risk&&p<.7)N.push(note(S.streak?`Tu racha de ${pl(S.streak,'semana','semanas')} todavía se salva`:'Esta semana puede arrancar tu racha',`Vas ${n} %. Para llegar al 70 % te alcanza con: ${esc(plan)}.`));
+  const m=man.find(g=>!g.days[3]&&cnt(g)<need(g));if(r.day&&m)N.push(note(esc(m.n),`¿Ya lo hiciste hoy? Llevás ${cnt(m)} de ${need(m)}.`,`<div class="row"><button class="b g" data-a="mark" data-v="${m.id}">Sí, hecho</button><button class="b o g" data-a="skip">Hoy no</button></div>`));
+  if(r.sun&&p>=1)N.push(note('Semana completa','Cerraste todas tus metas. Tu racha está a salvo.'))}
+ return `<div class="clk"><b>${r.h}:00</b><span>Jueves ${fd(new Date(2027,0,7+7*Math.min(S.w,51)))}</span></div>
+${S.skip?'':N.slice(0,2).join('')}
+<div class="wgs"><button class="wg" data-a="goals"><span class="s m">Racha</span><span><span class="big">${S.rev||S.streak}</span><br><span class="s ${S.rev?'wc':'m'}">${S.rev?'en pausa':S.streak===1?'semana':'semanas'}</span></span></button>
+<button class="wg" data-a="goals" style="justify-items:center"><span class="s m" style="justify-self:start">Esta semana</span><svg viewBox="0 0 72 72" width="84" height="84" role="img" aria-label="${n} por ciento"><circle cx="36" cy="36" r="30" fill="none" stroke="#3A3D4C" stroke-width="7"/><circle cx="36" cy="36" r="30" fill="none" stroke="${tn(p,1)}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 36 36)" ${p?'':'opacity="0"'}/><text x="36" y="41" text-anchor="middle" fill="#e9e9ed" font-size="15" font-weight="600">${n} %</text></svg></button>
+<div class="wg l"><div class="row sp"><span class="s m">Metas de hoy</span><button class="s v" data-a="goals" style="min-height:32px">Abrir Kova</button></div>${G.length?G.slice(0,3).map(g=>{const d=g.days[g.body?0:3];return g.auto&&!g.body?`<div class="ck"><i class="ph${d?'-fill':''} ph-${d?'check-circle':g.ic} ${d?'okc':'d'}"></i><span class="g">${esc(g.n)}</span><span class="s m">${cnt(g)} de ${need(g)}</span></div>`:`<button class="ck" data-a="${g.body?'meas':'mark'}" data-v="${g.id}" aria-pressed="${!!d}">${I(d?'check-circle':'circle',d).replace('class="','class="'+(d?'okc ':'v '))}<span class="g">${g.body?'Anotar cintura':esc(g.n)}</span><span class="s m">${cnt(g)} de ${need(g)}</span></button>`}).join(''):'<p class="m">Creá tu primera meta para verla acá.</p>'}</div>
+<button class="wg l" data-a="goals"><span class="row sp s m"><span>Mi 2027</span><span>Semana ${Math.min(S.w+1,52)} de 52</span></span>${year().replace(/<(\/?)button/g,'<$1span').replace(/data-a="week"/g,'').replace(/class="yr"/,'class="yr" aria-hidden="true"')}</button></div>
+<p class="s" style="text-align:center;color:#e7e5fe">Son cuatro widgets distintos y ponés los que quieras. Avisos llega uno por día como mucho; acá ves dos juntos de ejemplo.</p>`},
+meta(g){return `${top(esc(g.n))}<div class="card">${g.body?`<div><span class="big">${g.now}</span> <span class="m">cm</span></div>`:`<div class="row"><span class="big">${perc(g)} %</span><span class="m">de esta semana</span></div>`}<p class="s m">${g.streak?pl(g.streak,'semana seguida','semanas seguidas')+' en esta meta.':'Todavía sin semanas seguidas en esta meta.'}</p>${prog(g)}${g.body?meas(g):days(g)}${g.auto?`<p class="s m">${g.body?'Para la semana cuenta que te midas una vez, no cuánto bajaste. El objetivo se mira con la tendencia de 4 semanas.':'Kova la completa sola con lo que registrás.'}</p>`:'<p class="s m">Esta la marcás vos, tocando el día.</p>'}</div>
+${g.rw?`<section class="col"><h2>Tu recompensa</h2><div class="card">${gift(g).replace('class="gift"','class="row"')}${g.open&&!g.claim?`<button class="b w" data-a="claim" data-v="${g.id}">Ya me lo di</button>`:''}</div></section>`:''}
+<section class="col"><h2>Últimas semanas</h2><div class="card">${g.hist.map((h,w)=>[h,w]).filter(x=>x[0]).slice(-6).reverse().map(([h,w])=>`<div class="row sp"><span>${fd(wd(w))}</span><span class="s ${tc(h.c/h.n)}">${h.c} de ${h.n}</span></div>`).join('')||'<p class="m">Tu primera semana está en curso.</p>'}</div></section>
+<button class="b t" data-a="del" data-v="${g.id}">Quitar esta meta</button>`},
+nueva(){const d=S.draft,t=TPL.find(x=>x.k===d.k);return top('Nueva meta')+`<section class="col"><h2>¿Qué querés sostener?</h2>${TPL.map(x=>`<button class="pick" data-a="tpl" data-v="${x.k}" aria-pressed="${d.k===x.k}"><span class="ic">${I(x.ic)}</span><span class="g"><h3>${x.n||'Otra meta mía'}</h3><span class="s m">${x.h}</span></span><span class="s ${x.auto?'v':'m'}">${x.auto?'Automática':'Manual'}</span></button>`).join('')}</section>
+${t?`<section class="col">${t.k==='free'?`<label>Nombre de la meta<input id="fn" data-f="n" maxlength="40" value="${esc(d.n)}" placeholder="Leer antes de dormir"></label>`:''}<h2>${t.body?'¿Cuánto querés bajar?':'¿Cuántos días por semana?'}</h2><div class="step"><button data-a="num" data-v="-1" aria-label="Menos">${I('minus')}</button><b>${t.body?d.target+' cm':pl(d.target,'día','días')}</b><button data-a="num" data-v="1" aria-label="Más">${I('plus')}</button></div>${t.body?'':`<p class="s m">${d.target===1?'Ese día es':'Esos '+d.target+' días son'} tu 100 % de esta meta. Tu racha sigue si el promedio de todas llega al 70 %.</p>`}</section>
+<section class="col"><h2>Tu recompensa</h2><label>Si lo cumplo, me regalo…<input id="fr" data-f="rw" maxlength="60" value="${esc(d.rw)}" placeholder="Una remera, una salida, un libro"></label>${t.body?'<p class="s m">Se desbloquea al llegar a tu objetivo.</p>':`<div class="s m">Se desbloquea después de</div><div class="seg">${[4,8,12].map(n=>`<button data-a="at" data-v="${n}" aria-pressed="${d.at===n}">${n} semanas</button>`).join('')}</div>`}<p class="s d">Es opcional y la ves solo vos.</p></section><button class="b w" data-a="save">Empezar esta semana</button><p class="s wc" id="err" role="alert"></p>`:''}`}};
+const REM=[['day','Recordatorio diario','Para las metas que marcás vos'],['risk','Racha en riesgo','El jueves, si todavía no llegás al 70 %'],['rev','Semana de revancha','Cuando tenés una racha para recuperar'],['sun','Resumen del domingo','Cómo cerró tu semana']];
+const remSum=()=>{const n=REM.filter(r=>S.rem[r[0]]).length;return n?pl(n,'aviso activo','avisos activos')+(S.rem.day?', a las '+S.rem.h+':00':''):'Apagados'};
+// Lo mínimo que falta para el 70 %, sumando primero lo que más aporta.
+const missing=()=>{const h=habits(),a=h.map(g=>({g,c:cnt(g),x:0}));const v=()=>r6(a.reduce((s,o)=>s+Math.min(1,o.c/need(o.g)),0)/a.length);
+ while(a.length&&v()<.7){const o=a.filter(o=>o.c<need(o.g)).sort((p,q)=>need(p.g)-need(q.g))[0];o.c++;o.x++}
+ return a.filter(o=>o.x).map(o=>o.g.body?'anotar tu medida':o.g.k==='train'?pl(o.x,'entreno','entrenos'):pl(o.x,'día','días')+' de «'+o.g.n+'»').join(' y ')};
+const top=t=>`<div class="row"><button class="x44" data-a="back" aria-label="Volver">${I('arrow-left')}</button><h1 style="font-size:20px;font-weight:600">${t}</h1></div>`;
+const stub=(ic,t)=>`<h1 style="font-size:26px;font-weight:600">${t}</h1><div class="card" style="justify-items:center;text-align:center;padding:36px 20px"><span class="v">${I(ic)}</span><h2>Sin cambios acá</h2><p class="m">Las metas viven en Hoy y en Progreso.</p></div>`;
+let last='';
+function draw(){
+ const g=S.goals.find(x=>x.id===S.sub),key=S.tab+S.sub+S.view,s=$('#scr'),y=key===last?s.scrollTop:0,a=document.activeElement?.dataset||{},fa=a.a,fv=a.v;last=key;$('#phone').className=S.sub==='home'?'home':'';
+ s.innerHTML=S.sub==='nueva'?V.nueva():S.sub==='home'?V.home():S.sub==='rec'?V.rec():g?V.meta(g):V[S.tab]();s.scrollTop=y;
+ $('#nav').innerHTML=[['hoy','Hoy','squares-four'],['entrenar','Entrenar','barbell'],['comida','Comida','fork-knife'],['progreso','Progreso','chart-line-up']].map(([k,l,i])=>`<button role="tab" data-a="tab" data-v="${k}" aria-selected="${S.tab===k}"><span>${I(i,S.tab===k)}</span>${l}</button>`).join('');
+ $('#wk').textContent=S.w>=52?'Terminó 2027':`Semana ${S.w+1}, ${fd(wd(S.w))}`;
+ document.querySelectorAll('#acts [data-a=good],#acts [data-a=bad],#acts [data-a=half],#acts [data-a=train]').forEach(b=>b.disabled=S.w>=52);
+ const q=Q[0],sh=$('#sheet');sh.hidden=!q&&sel===null;
+ if(q){sh.innerHTML=`<div>${med(q.b,!q.b.off)}<p class="big">${esc(q.t)}</p><p class="m">${esc(q.p)}</p><button class="b w" data-a="ok">${q.id?'Guardarla para después':'Seguir'}</button>${q.id?`<button class="b t" data-a="okclaim" data-v="${q.id}">Ya me lo di</button>`:''}</div>`;sh.querySelector('button').focus()}
+ else if(sel!==null){sh.innerHTML=weekSheet(sel);(fa==='wmove'&&sh.querySelector(`[data-v="${fv}"]:not(:disabled)`)||sh.querySelector('[data-a=wclose]')).focus()}
+ else if(fa){const e=[...document.querySelectorAll(`[data-a="${fa}"]`)].find(e=>e.dataset.v===fv&&e.offsetParent);e?.focus({preventScroll:true})}
+ try{localStorage.setItem('kova-metas-1',JSON.stringify(S))}catch{}}
+const A={
+ tab(v){S.tab=v;S.sub=null},view(v){S.view=v},goals(){S.sub=null;S.tab='progreso';S.view='metas'},
+ open(v){S.sub=+v},back(){S.sub=null},train(){addTrain()},good(){close(1)},half(){close(.75)},bad(){close(0)},week(v){sel=+v},wmove(v){sel+=+v},wclose(){sel=null},
+ zero(){const r=S.rem;S=zero();S.rem=r;Q=[]},demo(){const r=S.rem;S=demo();S.rem=r;Q=[]},home(){S.sub='home';S.skip=0;$('#scr').scrollTop=0},rem(){S.sub='rec'},tog(v){S.rem[v]=S.rem[v]?0:1},hr(v){S.rem.h=Math.max(8,Math.min(21,S.rem.h+ +v))},skip(){S.skip=1},mark(v){const g=S.goals.find(g=>g.id===+v);g.days[3]=g.days[3]?0:1;dayRun()},ok(){Q.shift()},okclaim(v){Q.shift();A.claim(v)},meas(v){const g=S.goals.find(g=>g.id===+v);g.days[0]=g.days[0]?0:1},claim(v){S.goals.find(g=>g.id===+v).claim=1},
+ day(v){const[i,d]=v.split('-').map(Number),g=S.goals.find(g=>g.id===i);g.days[d]=g.days[d]?0:1;dayRun()},
+ badge(v){const b=BADGES.find(x=>x.k===v);Q.push({b:{...b,off:!S.got[v]},t:b.n,p:S.got[v]?'Ya la tenés.':b.h})},
+ del(v){S.goals=S.goals.filter(g=>g.id!==+v);S.sub=null},
+ new(){S.draft={k:'',n:'',target:3,rw:'',at:4};S.sub='nueva'},
+ tpl(v){const t=TPL.find(x=>x.k===v);S.draft.k=v;S.draft.target=t.target||4},
+ num(v){const d=S.draft;d.target=Math.max(1,Math.min(d.k==='waist'?15:6,d.target+ +v))},at(v){S.draft.at=+v},
+ save(){const d=S.draft,t=TPL.find(x=>x.k===d.k),n=t.n||d.n.trim();
+  const e=!n?'Ponele un nombre a la meta.':S.goals.some(g=>g.k===d.k&&d.k!=='free')?'Ya tenés esa meta en curso.':'';if(e){$('#err').textContent=e;return 1}
+  const g={id:Date.now(),k:d.k,n,ic:t.k==='free'?'star':t.ic,auto:t.auto,hist:[],streak:0,rw:d.rw.trim(),at:d.at,days:Array(7).fill(0)};
+  if(t.body)Object.assign(g,{body:1,target:1,from:100,now:100,to:100-d.target});else g.target=d.target
+  S.goals.push(g);S.sub=null;S.tab='progreso';S.view='metas'}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(e.target.id==='sheet'&&sel!==null&&!Q[0]){sel=null;draw();return}if(!b||b.disabled)return;if(b.closest('#sim'))sel=null;if(!A[b.dataset.a](b.dataset.v))draw()});
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(f)S.draft[f]=e.target.value});
+draw();
+}</script></body></html>

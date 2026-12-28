@@ -3,7 +3,7 @@
  * 90 days and the change against the previous period; each card opens its detail (Metric). Logging
  * moved to the details (weight, mood, habits) and settings to Ajustes.
  */
-import { addDays, localDate, periodChange, series, stats, weekly, type MetricKey } from '@kova/domain';
+import { addDays, goalsYear, localDate, periodChange, series, stats, weekly, type MetricKey } from '@kova/domain';
 import { CaretRight, GearSix } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -14,16 +14,18 @@ import { c, rad } from '../theme';
 import { useAsync } from '../useAsync';
 import { Empty, ErrorNote, Loading, Row, Seg, T } from '../ui';
 import { Ajustes } from './Ajustes';
+import { MetasView } from './Metas';
 import { Metric, METRIC, metricFormat } from './Metric';
 import { useReportTarget } from '../report';
 
 const ORDER: MetricKey[] = ['training', 'weight', 'food', 'sleep', 'steps', 'mood', 'habits', 'heart'];
 
-export function Progreso() {
+export function Progreso({ start = 'datos' }: { start?: 'datos' | 'metas' }) {
   const { prefs } = useSession();
   const units = prefs!.weight_unit;
   const today = localDate(new Date(), prefs!.time_zone);
   const [range, setRange] = useState<'30' | '90'>('30');
+  const [view, setView] = useState<'datos' | 'metas'>(start);
   const [open, setOpen] = useState<MetricKey | null>(null);
   const [settings, setSettings] = useState(false);
   useReportTarget('progreso');
@@ -35,6 +37,18 @@ export function Progreso() {
 
   if (settings) return <Ajustes onClose={() => setSettings(false)} />;
   if (open) return <Metric metric={open} onClose={() => { setOpen(null); q.reload(); }} />;
+  const header = (
+    <>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T size={22} w="medium">Progreso</T>
+        <Pressable onPress={() => setSettings(true)} accessibilityRole="button" accessibilityLabel="Ajustes" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <GearSix size={22} color={c.n300} />
+        </Pressable>
+      </Row>
+      <Seg stretch label="Vista" options={[['datos', 'Datos'], ['metas', 'Metas ' + goalsYear(today)]]} value={view} onChange={setView} />
+    </>
+  );
+  if (view === 'metas') return <MetasView header={header} />;
   if (q.loading && !q.data) return <Loading />;
   if (q.error) return <View style={{ padding: 16 }}><ErrorNote message={q.error} onRetry={q.reload} /></View>;
   const { days, stepGoal } = q.data!;
@@ -64,12 +78,7 @@ export function Progreso() {
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" disableScrollViewPanResponder contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }} refreshControl={<RefreshControl refreshing={q.loading} onRefresh={q.reload} tintColor={c.accent} />}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <T size={22} w="medium">Progreso</T>
-        <Pressable onPress={() => setSettings(true)} accessibilityRole="button" accessibilityLabel="Ajustes" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <GearSix size={22} color={c.n300} />
-        </Pressable>
-      </Row>
+      {header}
       <Seg options={[['30', 'Últimos 30 días'], ['90', 'Últimos 90 días']]} value={range} onChange={setRange} />
 
       {withData.length === 0 ? (

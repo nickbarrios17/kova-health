@@ -5,7 +5,7 @@
  */
 import {
   addDays, currentStreak, dailyStreak, dayMonth, dayShort, dur, fromDisplayWeight, hm, localDate, MOODS, newId, nf, periodChange,
-  series, stats, toDisplayWeight, weekly, KovaError, type DayPoint, type HabitDay, type MetricKey, type WeightUnit,
+  series, stats, toDisplayWeight, weekly, weeklyStreak, KovaError, type DayPoint, type HabitDay, type MetricKey, type WeightUnit,
 } from '@kova/domain';
 import {
   ArrowLeft, Barbell, Check, Flame, ForkKnife, Heartbeat, Moon, Plus, Scales, Smiley, SmileyMeh, SmileyNervous, SmileySad, SmileyWink, SneakerMove, type Icon,
@@ -236,7 +236,8 @@ export function Metric({ metric, onClose }: { metric: MetricKey; onClose: () => 
             const hd = habitDays.filter((d) => d.habit_id === h.id);
             const t = hd.find((d) => d.local_date === today);
             const done = !!t?.completed;
-            const streak = dailyStreak(hd, today);
+            const byWeek = hd[hd.length - 1]?.frequency === 'weekly';
+            const streak = byWeek ? weeklyStreak(hd, today) : dailyStreak(hd, today);
             // Count habits («8 vasos de agua»): each tap adds one, and the row shows how many are done.
             const counted = h.kind === 'count' && (t?.target_value ?? 0) > 1;
             const progress = counted && t ? Number(t.value) + ' de ' + Number(t.target_value) + (h.unit ? ' ' + h.unit : '') : null;
@@ -252,7 +253,7 @@ export function Metric({ metric, onClose }: { metric: MetricKey; onClose: () => 
                   <T size={14}>{h.name}</T>
                   <T size={12} color={c.n400}>{t && !t.scheduled ? 'Hoy no toca' : done ? 'Hecho' + (progress ? ' · ' + progress : '') : progress ?? 'Pendiente'}</T>
                 </View>
-                <Row style={{ gap: 4 }}><Flame size={14} color={streak ? c.warn : c.n600} /><T size={13} color={c.n300}>{streak} {streak === 1 ? 'día' : 'días'}</T></Row>
+                <Row style={{ gap: 4 }}><Flame size={14} color={streak ? c.warn : c.n600} /><T size={13} color={c.n300}>{streak} {byWeek ? (streak === 1 ? 'semana' : 'semanas') : streak === 1 ? 'día' : 'días'}</T></Row>
               </Row>
             );
           })}

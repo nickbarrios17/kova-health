@@ -6,13 +6,15 @@ import { KovaError } from '@kova/domain';
 import { StatusBar } from 'expo-status-bar';
 import { Barbell, ChartLineUp, ForkKnife, SquaresFour, type Icon } from 'phosphor-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Platform, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { onOpenReminder } from './avisos';
 import { checkApkUpdate, type ApkRelease } from './appUpdate';
 import { useBack } from './back';
 import { inviteCode } from '@kova/api-client';
 import { configured, outbox, kova } from './client';
 import * as hc from './health';
+import { onLink } from './links';
 import { Comida } from './screens/Comida';
 import { Entrenar } from './screens/Entrenar';
 import { Hoy } from './screens/Hoy';
@@ -54,11 +56,16 @@ function Shell() {
   const [laterVersion, setLaterVersion] = useState<number | null>(null);
   // An invite link (kovahealth://invitar/K7MQ2X) opens «Coach y amigos» with the code filled in.
   const [invite, setInvite] = useState<string | null>(null);
+  // Un aviso o un widget de metas abre Progreso → Metas.
+  const [metas, setMetas] = useState(0);
   useEffect(() => {
-    const take = (url: string | null | undefined) => { if (url && /invitar/i.test(url)) setInvite(inviteCode(url)); };
-    Linking.getInitialURL().then(take).catch(() => undefined);
-    const sub = Linking.addEventListener('url', (e) => take(e.url));
-    return () => sub.remove();
+    const openMetas = () => { setMetas((n) => n + 1); setTab('progreso'); setShowLive(false); };
+    const offLink = onLink((url) => {
+      if (/invitar/i.test(url)) setInvite(inviteCode(url));
+      else if (/^kovahealth(prueba)?:\/\/metas/i.test(url)) openMetas();
+    });
+    const offReminder = onOpenReminder(openMetas);
+    return () => { offLink(); offReminder(); };
   }, []);
 
   // A new APK (native changes) is offered when the app opens and when it comes back to the
@@ -146,7 +153,7 @@ function Shell() {
         {tab === 'hoy' ? <Hoy live={live} onOpenLive={() => setShowLive(true)} onStart={start} onCreateRoutine={() => setTab('entrenar')} />
           : tab === 'entrenar' ? <Entrenar hasLive={!!live} onStart={start} />
           : tab === 'comida' ? <Comida />
-          : <Progreso />}
+          : <Progreso key={metas} start={metas ? 'metas' : 'datos'} />}
       </View>
       {live && !typing ? <LiveBar live={live} onOpen={() => setShowLive(true)} /> : null}
       <SessionConflict live={live} onDropLocal={() => { saveLive(null).catch(() => undefined); setLive(null); }} />
@@ -154,7 +161,7 @@ function Shell() {
         {TABS.map(([k, label, Ic]) => {
           const on = tab === k;
           return (
-            <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
+            <Pressable key={k} onPress={() => { setTab(k); if (k !== tab) setMetas(0); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
               style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48 }}>
               <View style={{ width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.track : 'transparent' }}>
                 <Ic size={22} color={on ? c.text : c.n400} weight={on ? 'fill' : 'regular'} />

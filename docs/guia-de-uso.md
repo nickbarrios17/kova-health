@@ -165,6 +165,21 @@ Cosas a saber:
 - **Health Connect:** ver §4.
 - **Cuenta:** cerrar sesión o borrar la cuenta.
 
+### Metas del año (teléfono)
+
+En **Progreso → Metas 2027**, o desde la tarjeta de **Hoy**.
+
+- **Qué metas hay:** entrenar, proteína, pasos y cintura se miden solas. Las demás (leer, estirar, lo que escribas) las marcás vos, y también aparecen en Hábitos.
+- **La semana:** cada meta tiene sus días por semana, y esos días son el 100 %. El avance de la semana es el promedio de todas.
+- **La racha:** sigue si la semana cierra en 70 % o más. Verde es 100 %, amarillo 70 a 99 % y rojo menos de 70 %.
+- **La revancha:** si una semana cierra en rojo, completar la siguiente al 100 % recupera la racha. Hay una por mes.
+- **Te olvidaste de marcar:** en el detalle de la meta podés marcar días de esta semana y de la anterior.
+- **Las insignias:** son 15 y se ganan una vez. Tocá una para ver cómo se gana y cuánto te falta. Las ganadas no se pierden.
+- **Tu recompensa:** es opcional y solo la ves vos. Se desbloquea al sostener esa meta 4, 8 o 12 semanas seguidas, contando desde que la escribís. En cintura, al llegar al objetivo en el promedio de 4 semanas, con al menos 3 mediciones. Cuando te la des, tocá «Ya me lo di» y podés poner otra.
+- **Recordatorios:** elegí cuáles y a qué hora, entre las 8 y las 21. Llega uno por día como mucho, y si ya cumpliste no molesta. Desde el aviso podés tocar «Sí, hecho» sin abrir la app. Android puede demorarlos hasta una hora. Si pasás 14 días sin abrir la app, dejan de llegar.
+- **Widgets:** racha, semana, metas de hoy y año. Se agregan desde Metas 2027 → Widgets, o manteniendo apretado el inicio del teléfono. En el de hoy marcás tus metas con un toque; sin conexión, la marca se manda después.
+- **Cambiar o quitar una meta** rige desde el lunes siguiente. Las semanas cerradas no cambian.
+
 ### Tendencias (web)
 Elige una métrica (sueño, pasos, peso, calorías, proteína, HRV, frecuencia en reposo, ánimo) y verás **28 días** con tu media como línea discontinua. Los días sin datos quedan **vacíos**: no se rellenan con ceros.
 
