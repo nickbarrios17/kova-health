@@ -1,6 +1,6 @@
 # Metas 2027: plan
 
-Estado: etapa 1 en Prueba, etapa 2 hecha (sin mergear) y etapa 3 pendiente. El mockup está en `design/prototypes/metas-2027/index.html`.
+Estado: etapas 1 y 2 en Prueba y etapa 3 hecha (sin mergear). El mockup está en `design/prototypes/metas-2027/index.html`.
 
 ## Qué se construye
 
@@ -103,6 +103,27 @@ La etapa 1 no tiene que estar lista el 4 de enero: como todo se calcula con dato
 - La de cintura pide 3 mediciones en 28 días: una sola baja puede ser un error de medida.
 - La última semana de 2027 cierra el 3 de enero de 2028. Durante enero la app también revisa el año anterior, para que «2027 entero» se pueda ganar.
 
+### Reglas de la etapa 3
+
+**Copia del teléfono.** Cada vez que la app carga las metas guarda una copia. Los avisos y los widgets salen de ahí, así que andan con la app cerrada y sin conexión. Al cerrar sesión se borra la copia, se cancelan los avisos y los widgets piden abrir la app.
+
+**Avisos.** Se programan 14 días y se rehacen cada vez que cambian las metas.
+
+- Una sola hora para todos, entre las 8 y las 21. Si un día tocan varios, sale el más importante.
+- El diario es solo para las metas que marcás vos, y no sale si ya están hechas. El de racha en riesgo es el jueves, si vas por debajo del 70 % y todavía se puede llegar. El de revancha es lunes y jueves. El resumen es el domingo.
+- Dicen cifras solo si los datos son de ese día.
+- No se pide el permiso de alarmas exactas: Android puede demorarlos hasta una hora.
+
+**Marcar desde afuera.** El botón del aviso y el widget usan la misma cola de envíos que la app. Si ese día ya está hecho no hacen nada, así que tocar dos veces no duplica.
+
+**Widgets.** Se redibujan al usar la app, al marcar y cada dos horas. Pasada la medianoche, el de hoy puede tardar hasta dos horas en pasar al día nuevo.
+
+Cosas de las librerías que costaron encontrar:
+
+- Con la app cerrada, los datos del aviso llegan como texto en `dataString` y no como objeto en `data`.
+- Un SVG de widget sin `width` y `height` se dibuja en un cuadrado y sale achicado.
+- Si Android cerró la app pero sigue en recientes, el enlace del widget se perdía: `plugins/withNewIntent.js` y `src/links.ts` lo guardan.
+
 ## Decidido el 27/12/2026
 
 1. Las metas automáticas cuentan desde el lunes 4 de enero aunque se creen después.
@@ -114,3 +135,4 @@ La etapa 1 no tiene que estar lista el 4 de enero: como todo se calcula con dato
 - Reglas y cálculo: `packages/domain/src/yearGoals.ts` y su test.
 - Base: `supabase/migrations/20261227000100_year_goals.sql` y `20261227000200_year_badges.sql`, con sus tests `30_year_goals` y `31_year_badges`.
 - App: `apps/mobile/src/screens/Metas.tsx`, `Insignias.tsx` y `apps/mobile/src/yearGoals.ts`.
+- Avisos y widgets: `packages/domain/src/yearReminders.ts` (qué aviso toca cada día) y, en `apps/mobile/src`, `metasFuera.ts` (la copia y marcar desde afuera), `avisos.ts`, `widgets.tsx`, `fondo.ts` y `screens/Avisos.tsx`.

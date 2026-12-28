@@ -92,6 +92,74 @@
           "photosPermission": "Kova usa tus fotos solo si elegís una comida o una etiqueta de la galería."
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#9184d9",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "../../node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "KovaRacha",
+              "label": "Racha",
+              "description": "Tus semanas seguidas",
+              "previewImage": "./assets/widgets/racha.png",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 7200000
+            },
+            {
+              "name": "KovaSemana",
+              "label": "Esta semana",
+              "description": "Cuánto llevás de la semana",
+              "previewImage": "./assets/widgets/semana.png",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 7200000
+            },
+            {
+              "name": "KovaHoy",
+              "label": "Metas de hoy",
+              "description": "Marcá tus metas sin abrir la app",
+              "previewImage": "./assets/widgets/hoy.png",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 7200000
+            },
+            {
+              "name": "KovaAnio",
+              "label": "Mi año",
+              "description": "El año, semana por semana",
+              "previewImage": "./assets/widgets/anio.png",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 7200000
+            }
+          ]
+        }
+      ],
+      "./plugins/withNewIntent",
       "./plugins/withShortCxxDir",
       "./plugins/withReleaseSigning"
     ],

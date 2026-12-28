@@ -5,7 +5,9 @@
 import { addDays, FIRST_GOALS_YEAR, firstMonday, goalsYear, KovaError, localDate, newId, yearAwards, yearState, type BadgeKey, type YearGoal, type YearState } from '@kova/domain';
 import { Barbell, BookOpen, Brain, Drop, Egg, Flag, Heart, MoonStars, Moon, PersonSimpleTaiChi, PhoneSlash, Ruler, SneakerMove, type Icon } from 'phosphor-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { kova, outbox } from './client';
+import { noteMark, saveSnapshot } from './metasFuera';
 import { useSession } from './session';
 
 /** Nombre guardado (kebab-case de Phosphor) → ícono. */
@@ -54,6 +56,25 @@ async function loadYear(year: number, today: string): Promise<Loaded> {
   };
 }
 
+/** Las marcas de este teléfono que siguen en la cola: se ven como hechas. */
+async function waitingMarks(): Promise<Map<string, Mark>> {
+  const out = new Map<string, Mark>();
+  for (const e of await outbox.entries()) {
+    if (e.status !== 'pending' || e.op.kind !== 'log_habit') continue;
+    const { habit_id: habitId, local_date: date } = e.op.input;
+    out.set(key(habitId, date), { habitId, date, done: true });
+  }
+  return out;
+}
+
+/** Las metas del servidor más lo que sigue en la cola, para los avisos y los widgets. */
+export async function freshGoals(year: number, today: string): Promise<YearGoal[]> {
+  // Antes y después: una marca puede terminar de enviarse mientras llega la respuesta.
+  const before = await waitingMarks();
+  const { goals } = await loadYear(year, today);
+  return withMarks(goals, new Map([...before, ...(await waitingMarks())]));
+}
+
 const unseenOf = (year: number, l: Loaded): Unseen | null => {
   const badges = l.badges.filter((b) => !b.seen_at).map((b) => b.badge), rewards = l.goals.filter((g) => g.rewardUnlocked && !g.rewardSeen);
   return badges.length || rewards.length ? { year, badges, rewards } : null;
@@ -80,7 +101,8 @@ export interface YearGoals {
 
 export function useYearGoals(refreshKey?: unknown): YearGoals {
   const { prefs, deviceId } = useSession();
-  const today = localDate(new Date(), prefs!.time_zone);
+  const timeZone = prefs!.time_zone;
+  const today = localDate(new Date(), timeZone);
   const year = goalsYear(today);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [unseen, setUnseen] = useState<(Unseen & { user: string }) | null>(null);
@@ -99,10 +121,12 @@ export function useYearGoals(refreshKey?: unknown): YearGoals {
       const user = (await kova.supabase.auth.getSession()).data.session?.user.id ?? '';
       let data: Loaded;
       let news: Unseen | null = null;
-      let failed: unknown = null;
+      let failed: unknown = null, fromServer = false;
+      const queued = await waitingMarks();
       try {
         data = await loadYear(year, today);
         lastLoad = { user, year, ...data };
+        fromServer = true;
         news = unseenOf(year, data);
         // La última semana del año cierra cuando ya empezó el siguiente: en enero también se mira el anterior.
         if (!news && year > FIRST_GOALS_YEAR && today < addDays(firstMonday(year), 28)) {
@@ -115,13 +139,9 @@ export function useYearGoals(refreshKey?: unknown): YearGoals {
         if (!(e instanceof KovaError && e.code === 'NETWORK')) failed = e;
       }
       // Lo que sigue en la cola se ve como hecho.
-      const waiting = new Map<string, Mark>();
-      for (const e of await outbox.entries()) {
-        if (e.status !== 'pending' || e.op.kind !== 'log_habit') continue;
-        const { habit_id: habitId, local_date: date } = e.op.input;
-        waiting.set(key(habitId, date), { habitId, date, done: true });
-      }
+      const waiting = new Map([...queued, ...(await waitingMarks())]);
       if (!alive) return;
+      if (user && fromServer) saveSnapshot({ user, timeZone, year, goals: withMarks(data.goals, waiting) }).catch(() => undefined);
       setLoaded(data);
       if (news) {
         const y = news.year, open = (id: string) => !closed.has(unseenKey(user, y, id));
@@ -134,7 +154,13 @@ export function useYearGoals(refreshKey?: unknown): YearGoals {
       .catch((e: unknown) => alive && setError(e instanceof KovaError ? e.message : 'Algo salió mal.'))
       .finally(() => alive && setLoading(false));
     return () => { alive = false; };
-  }, [year, today, tick, refreshKey]);
+  }, [year, today, timeZone, tick, refreshKey]);
+
+  // Al volver a la app: pudo marcarse algo desde un aviso o un widget.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && reload());
+    return () => sub.remove();
+  }, [reload]);
 
   const goals = useMemo(() => (saved ? withMarks(saved, marks) : null), [saved, marks]);
   const state = useMemo(() => (goals ? yearState(goals, year, today) : null), [goals, year, today]);
@@ -162,6 +188,7 @@ export function useYearGoals(refreshKey?: unknown): YearGoals {
       throw e;
     }
     busy.current.delete(k);
+    noteMark(habitId, date, done).catch(() => undefined);
     reload();
   }, [deviceId, reload]);
 

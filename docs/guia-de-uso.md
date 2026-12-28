@@ -176,6 +176,8 @@ En **Progreso → Metas 2027**, o desde la tarjeta de **Hoy**.
 - **Te olvidaste de marcar:** en el detalle de la meta podés marcar días de esta semana y de la anterior.
 - **Las insignias:** son 15 y se ganan una vez. Tocá una para ver cómo se gana y cuánto te falta. Las ganadas no se pierden.
 - **Tu recompensa:** es opcional y solo la ves vos. Se desbloquea al sostener esa meta 4, 8 o 12 semanas seguidas, contando desde que la escribís. En cintura, al llegar al objetivo en el promedio de 4 semanas, con al menos 3 mediciones. Cuando te la des, tocá «Ya me lo di» y podés poner otra.
+- **Recordatorios:** elegí cuáles y a qué hora, entre las 8 y las 21. Llega uno por día como mucho, y si ya cumpliste no molesta. Desde el aviso podés tocar «Sí, hecho» sin abrir la app. Android puede demorarlos hasta una hora. Si pasás 14 días sin abrir la app, dejan de llegar.
+- **Widgets:** racha, semana, metas de hoy y año. Se agregan desde Metas 2027 → Widgets, o manteniendo apretado el inicio del teléfono. En el de hoy marcás tus metas con un toque; sin conexión, la marca se manda después.
 - **Cambiar o quitar una meta** rige desde el lunes siguiente. Las semanas cerradas no cambian.
 
 ### Tendencias (web)
