@@ -2159,6 +2159,39 @@ export type Database = {
           },
         ]
       }
+      year_badges: {
+        Row: {
+          badge: string
+          created_at: string
+          earned_on: string
+          id: string
+          seen_at: string | null
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          badge: string
+          created_at?: string
+          earned_on: string
+          id?: string
+          seen_at?: string | null
+          updated_at?: string
+          user_id?: string
+          year: number
+        }
+        Update: {
+          badge?: string
+          created_at?: string
+          earned_on?: string
+          id?: string
+          seen_at?: string | null
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
       year_goal_targets: {
         Row: {
           created_at: string
@@ -2212,6 +2245,10 @@ export type Database = {
           name: string
           position: number
           reward: string | null
+          reward_claimed_at: string | null
+          reward_seen_at: string | null
+          reward_since: string | null
+          reward_unlocked_at: string | null
           reward_weeks: number | null
           source: string
           start_date: string
@@ -2231,6 +2268,10 @@ export type Database = {
           name: string
           position?: number
           reward?: string | null
+          reward_claimed_at?: string | null
+          reward_seen_at?: string | null
+          reward_since?: string | null
+          reward_unlocked_at?: string | null
           reward_weeks?: number | null
           source: string
           start_date: string
@@ -2250,6 +2291,10 @@ export type Database = {
           name?: string
           position?: number
           reward?: string | null
+          reward_claimed_at?: string | null
+          reward_seen_at?: string | null
+          reward_since?: string | null
+          reward_unlocked_at?: string | null
           reward_weeks?: number | null
           source?: string
           start_date?: string
@@ -2476,6 +2521,10 @@ export type Database = {
         }[]
       }
       am_i_admin: { Args: never; Returns: boolean }
+      award_year_goals: {
+        Args: { p_badges: Json; p_rewards: string[]; p_year: number }
+        Returns: undefined
+      }
       coach_create_exercise: {
         Args: { p_id: string; p_name: string; p_owner: string; p_slug: string }
         Returns: string
@@ -2663,6 +2712,10 @@ export type Database = {
           name: string
           position: number
           reward: string | null
+          reward_claimed_at: string | null
+          reward_seen_at: string | null
+          reward_since: string | null
+          reward_unlocked_at: string | null
           reward_weeks: number | null
           source: string
           start_date: string
@@ -3040,6 +3093,10 @@ export type Database = {
           name: string
           position: number
           reward: string | null
+          reward_claimed_at: string | null
+          reward_seen_at: string | null
+          reward_since: string | null
+          reward_unlocked_at: string | null
           reward_weeks: number | null
           source: string
           start_date: string
@@ -3189,6 +3246,10 @@ export type Database = {
           days: Json
           goal_id: string
         }[]
+      }
+      year_workout_count: {
+        Args: { p_from: string; p_to: string }
+        Returns: number
       }
     }
     Enums: {

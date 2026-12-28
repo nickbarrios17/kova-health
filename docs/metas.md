@@ -1,6 +1,6 @@
 # Metas 2027: plan
 
-Estado: etapa 1 hecha (sin mergear). Etapas 2 y 3 pendientes. El mockup está en `design/prototypes/metas-2027/index.html`.
+Estado: etapa 1 en Prueba, etapa 2 hecha (sin mergear) y etapa 3 pendiente. El mockup está en `design/prototypes/metas-2027/index.html`.
 
 ## Qué se construye
 
@@ -94,6 +94,15 @@ La etapa 1 no tiene que estar lista el 4 de enero: como todo se calcula con dato
 - Pantalla en la web de escritorio y en el reloj.
 - Metas 2027 en el conector de Claude.
 
+### Reglas de la etapa 2
+
+- Las insignias salen de `yearAwards` cada vez que se cargan las metas. La base guarda cada una una sola vez, y el aviso no vuelve a salir una vez cerrado.
+- Las semanas perfectas de «5 perfectas» y «12 perfectas» son seguidas, como en el mockup.
+- Una recompensa cuenta desde que se escribe: hace falta que cierre una semana con la racha pedida después de esa fecha. Así, escribirla en junio no la desbloquea por lo hecho en marzo.
+- Ganada y sin usar, la recompensa no se puede cambiar. Después de «Ya me lo di» se puede poner otra.
+- La de cintura pide 3 mediciones en 28 días: una sola baja puede ser un error de medida.
+- La última semana de 2027 cierra el 3 de enero de 2028. Durante enero la app también revisa el año anterior, para que «2027 entero» se pueda ganar.
+
 ## Decidido el 27/12/2026
 
 1. Las metas automáticas cuentan desde el lunes 4 de enero aunque se creen después.
@@ -103,5 +112,5 @@ La etapa 1 no tiene que estar lista el 4 de enero: como todo se calcula con dato
 ## Dónde está
 
 - Reglas y cálculo: `packages/domain/src/yearGoals.ts` y su test.
-- Base: `supabase/migrations/20261227000100_year_goals.sql` y `supabase/tests/database/30_year_goals.test.sql`.
-- App: `apps/mobile/src/screens/Metas.tsx` y `apps/mobile/src/yearGoals.ts`.
+- Base: `supabase/migrations/20261227000100_year_goals.sql` y `20261227000200_year_badges.sql`, con sus tests `30_year_goals` y `31_year_badges`.
+- App: `apps/mobile/src/screens/Metas.tsx`, `Insignias.tsx` y `apps/mobile/src/yearGoals.ts`.

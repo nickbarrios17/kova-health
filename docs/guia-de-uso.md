@@ -174,6 +174,8 @@ En **Progreso → Metas 2027**, o desde la tarjeta de **Hoy**.
 - **La racha:** sigue si la semana cierra en 70 % o más. Verde es 100 %, amarillo 70 a 99 % y rojo menos de 70 %.
 - **La revancha:** si una semana cierra en rojo, completar la siguiente al 100 % recupera la racha. Hay una por mes.
 - **Te olvidaste de marcar:** en el detalle de la meta podés marcar días de esta semana y de la anterior.
+- **Las insignias:** son 15 y se ganan una vez. Tocá una para ver cómo se gana y cuánto te falta. Las ganadas no se pierden.
+- **Tu recompensa:** es opcional y solo la ves vos. Se desbloquea al sostener esa meta 4, 8 o 12 semanas seguidas, contando desde que la escribís. En cintura, al llegar al objetivo en el promedio de 4 semanas, con al menos 3 mediciones. Cuando te la des, tocá «Ya me lo di» y podés poner otra.
 - **Cambiar o quitar una meta** rige desde el lunes siguiente. Las semanas cerradas no cambian.
 
 ### Tendencias (web)

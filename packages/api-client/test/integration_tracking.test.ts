@@ -3,7 +3,7 @@
  * Throwaway fake users only; they delete themselves at the end.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dailyStreak, localDate, newId, yearState, type HabitDay } from '@kova/domain';
+import { dailyStreak, localDate, newId, yearAwards, yearState, type HabitDay } from '@kova/domain';
 import { createKovaClient, type KovaClient } from '../src/index.js';
 
 const URL = process.env.SUPABASE_URL;
@@ -102,6 +102,18 @@ describe.skipIf(!run)('Kova Health phase 4 (local Supabase)', () => {
     const s = yearState(goals, 2026, '2026-11-09');
     expect(s.weeks.find((w) => w.start === '2026-11-02')!.goals.map((g) => [g.done, g.planned])).toEqual([[2, 2], [3, 4]]);
     expect(s).toMatchObject({ streak: 1, bestDayRun: 3 });
+
+    // Dos teléfonos ganan lo mismo a la par: queda una vez, y el aviso se ve una vez.
+    const won = yearAwards(goals, s, await a.yearGoals.workoutCount(2026, '2026-11-09'), '2026-11-09');
+    expect(won.badges.map((x) => x.badge)).toEqual(['w1']);
+    await Promise.all([a.yearGoals.award(2026, won), a.yearGoals.award(2026, won)]);
+    expect(await a.yearGoals.badges(2026)).toEqual([{ badge: 'w1', earned_on: '2026-11-08', seen_at: null }]);
+    await a.yearGoals.seen(2026, ['w1'], []);
+    await a.yearGoals.award(2026, { badges: won.badges, rewards: [read] });
+    expect((await a.yearGoals.badges(2026))[0]!.seen_at).not.toBeNull();
+    await a.yearGoals.claim(read);
+    expect((await a.yearGoals.list(2026, '2026-11-09')).find((g) => g.id === read)).toMatchObject({ rewardUnlocked: true, rewardSeen: false, rewardClaimed: true });
+    expect(await b.yearGoals.badges(2026)).toEqual([]);
 
     await a.yearGoals.end(read, '2026-11-11');
     expect((await a.yearGoals.list(2026, '2026-11-11')).find((g) => g.id === read)!.endDate).toBe('2026-11-16');

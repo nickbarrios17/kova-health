@@ -3,7 +3,7 @@
  * `MetasCard` va en Hoy; `MetasView`, en Progreso y al abrir la tarjeta.
  */
 import {
-  addDays, changeFrom, dayTarget, goalActive, goalStart, KovaError, newId, newsDate, nf, pctInt, shortDate, waistTrend, weekMessage, weekStart,
+  addDays, changeFrom, dayTarget, goalActive, goalStart, KovaError, newId, newsDate, nf, pctInt, shortDate, waistTrend, weekMessage, weekStart, WAIST_MIN,
   type WeekColor, type YearGoal, type YearGoalSource, type YearState,
 } from '@kova/domain';
 import {
@@ -18,6 +18,7 @@ import { useSession } from '../session';
 import { c, rad } from '../theme';
 import { Banner, Button, Card, Chip, Confirm, Empty, ErrorNote, Field, IconButton, Loading, Row, Sheet, T } from '../ui';
 import { goalIcon, useYearGoals, type YearGoals } from '../yearGoals';
+import { BadgeGrid, Celebration } from './Insignias';
 
 const COLOR: Record<WeekColor, string> = { none: c.chartEmpty, violet: c.accent, green: c.ok, yellow: c.warn, red: c.crit };
 const COLOR_NAME: Record<WeekColor, string> = { none: 'sin metas', violet: 'en curso', green: 'verde', yellow: 'amarilla', red: 'roja' };
@@ -27,7 +28,9 @@ const daysWord = (n: number) => n + (n === 1 ? ' día' : ' días');
 const longDate = (d: string) => newsDate(d).toLowerCase();
 const message = (e: unknown) => (e instanceof KovaError ? e.message : 'Algo salió mal.');
 const isAuto = (g: YearGoal) => g.source !== 'habit';
-const current = (goals: YearGoal[], today: string) => goals.filter((g) => !g.endDate || g.endDate > today);
+const toClaim = (g: YearGoal) => !!g.reward && g.rewardUnlocked && !g.rewardClaimed;
+/** Las que siguen, y las que terminaron con una recompensa sin usar. */
+const current = (goals: YearGoal[], today: string) => goals.filter((g) => !g.endDate || g.endDate > today || toClaim(g));
 
 /** Racha, mensaje de la semana y barra con la marca del 70 %. */
 function Streak({ state, first }: { state: YearState; first: string | null }) {
@@ -113,6 +116,7 @@ export function MetasCard({ refreshKey, onOpen }: { refreshKey: unknown; onOpen:
         );
       })}
       {error ? <ErrorNote message={error} /> : null}
+      <Celebration y={y} />
     </View>
   );
 }
@@ -139,6 +143,7 @@ export function MetasView({ header, onClose }: { header?: ReactNode; onClose?: (
       <>
         <Detail g={open} y={y} state={y.state} onClose={() => setDetail(null)} onEdit={() => setForm(open)} />
         <GoalForm key={'f' + (form ? 1 : 0)} value={form} y={y} onClose={() => setForm(null)} />
+        <Celebration y={y} />
       </>
     );
   }
@@ -198,7 +203,7 @@ export function MetasView({ header, onClose }: { header?: ReactNode; onClose?: (
         const w = st.current?.goals.find((x) => x.goalId === g.id);
         const run = st.goalStreaks[g.id] ?? 0;
         const done = doneOn(g, y.today);
-        const line = g.endDate ? 'Termina el ' + longDate(addDays(g.endDate, -1))
+        const line = g.endDate ? (g.endDate > y.today ? 'Termina el ' : 'Terminó el ') + longDate(addDays(g.endDate, -1))
           : w ? w.done + ' de ' + daysWord(w.planned) + (g.source === 'waist' ? ' de medición' : '') : 'Empieza el ' + longDate(g.startDate);
         return (
           <Card key={g.id} style={{ padding: 14 }}>
@@ -208,19 +213,22 @@ export function MetasView({ header, onClose }: { header?: ReactNode; onClose?: (
                 <View style={{ flex: 1 }}>
                   <T size={15} w="medium">{g.name}</T>
                   <T size={13} color={w && w.pct >= 1 ? c.ok : c.n400}>{line}{run ? ' · ' + weeksWord(run) + (run === 1 ? ' seguida' : ' seguidas') : ''}</T>
+                  {toClaim(g) ? <T size={12} w="medium" color={c.ok}>Tenés una recompensa para darte</T> : null}
                   {isAuto(g) && w ? <T size={12} color={c.n500}>{todayText(g, y.today)}</T> : null}
                 </View>
                 {isAuto(g) ? <CaretRight size={16} color={c.n500} /> : null}
               </Pressable>
-              {g.habitId ? <CheckBox name={g.name} done={done} onPress={() => { setError(null); y.mark(g, y.today, !done).catch((e) => setError(message(e))); }} /> : null}
+              {g.habitId && !(g.endDate && g.endDate <= y.today) ? <CheckBox name={g.name} done={done} onPress={() => { setError(null); y.mark(g, y.today, !done).catch((e) => setError(message(e))); }} /> : null}
             </Row>
           </Card>
         );
       })}
       <Button variant={list.length ? 'secondary' : 'primary'} icon={Plus} label="Agregar una meta" onPress={() => setForm('new')} />
+      {goals.length ? <BadgeGrid y={y} /> : null}
 
       <GoalForm key={form ? 'open' : 'closed'} value={form} y={y} onClose={() => setForm(null)} />
       <WeekSheet index={week} state={st} goals={goals} onMove={setWeek} onClose={() => setWeek(null)} />
+      <Celebration y={y} />
     </ScrollView>
   );
 }
@@ -303,6 +311,10 @@ function Detail({ g, y, state, onClose, onEdit }: { g: YearGoal; y: YearGoals; s
       setWaist(''); y.reload();
     } catch (e) { setError(message(e)); } finally { setBusy(false); }
   };
+  const claim = async () => {
+    setError(null); setBusy(true);
+    try { await kova.yearGoals.claim(g.id); y.reload(); } catch (e) { setError(message(e)); } finally { setBusy(false); }
+  };
   const end = async () => {
     setRemove(false); setError(null);
     try { await kova.yearGoals.end(g.id, y.today); onClose(); y.reload(); } catch (e) { setError(message(e)); }
@@ -319,7 +331,7 @@ function Detail({ g, y, state, onClose, onEdit }: { g: YearGoal; y: YearGoals; s
         <T size={22} w="medium" style={{ flex: 1 }} accessibilityRole="header">{g.name}</T>
       </Row>
       {error ? <ErrorNote message={error} /> : null}
-      {g.endDate ? <Banner tone="info" text={'La quitaste: cuenta hasta el ' + longDate(addDays(g.endDate, -1)) + '.'} /> : null}
+      {g.endDate ? <Banner tone="info" text={(g.endDate > y.today ? 'La quitaste: cuenta hasta el ' : 'La quitaste: contó hasta el ') + longDate(addDays(g.endDate, -1)) + '.'} /> : null}
       {g.startDate > y.today ? <Banner tone="info" text={'Empieza a contar el ' + longDate(g.startDate) + '.'} /> : null}
 
       <Card>
@@ -347,9 +359,11 @@ function Detail({ g, y, state, onClose, onEdit }: { g: YearGoal; y: YearGoals; s
 
       {g.reward ? (
         <Card>
-          <Row><Gift size={18} color={c.a400} /><T size={14} w="medium">Tu recompensa</T></Row>
+          <Row><Gift size={18} color={g.rewardUnlocked ? c.ok : c.a400} weight={g.rewardUnlocked ? 'fill' : 'regular'} /><T size={14} w="medium">Tu recompensa</T></Row>
           <T size={15}>{g.reward}</T>
-          <T size={13} color={c.n400}>{g.source === 'waist' ? 'Al llegar a ' + nf(g.goalValue ?? 0) + ' cm en el promedio de 4 semanas.' : g.rewardWeeks ? Math.min(run, g.rewardWeeks) + ' de ' + weeksWord(g.rewardWeeks) + ' seguidas de esta meta.' : ''}</T>
+          {g.rewardClaimed ? <T size={13} color={c.n400}>Ya te la diste.{g.endDate ? '' : ' Editá la meta para poner otra.'}</T> : g.rewardUnlocked ? (
+            <><T size={13} color={c.ok}>Desbloqueada. Es tuya.</T><Button label="Ya me lo di" icon={Check} onPress={claim} busy={busy} /></>
+          ) : <T size={13} color={c.n400}>{g.source === 'waist' ? 'Al llegar a ' + nf(g.goalValue ?? 0) + ' cm en el promedio de 4 semanas, con ' + WAIST_MIN + ' mediciones o más.' : g.rewardWeeks ? Math.min(run, g.rewardWeeks) + ' de ' + weeksWord(g.rewardWeeks) + ' seguidas de esta meta.' : ''}</T>}
         </Card>
       ) : null}
 
@@ -414,7 +428,9 @@ function GoalForm({ value, y, onClose }: { value: YearGoal | 'new' | null; y: Ye
   const [steps, setSteps] = useState(String(last?.targetValue ?? 8000));
   const [startCm, setStartCm] = useState(edit?.startValue ? String(edit.startValue) : '');
   const [goalCm, setGoalCm] = useState(edit?.goalValue ? String(edit.goalValue) : '');
-  const [reward, setReward] = useState(edit?.reward ?? '');
+  const locked = !!edit && toClaim(edit); // ganada y sin usar: no se cambia
+  const used = !!edit?.rewardClaimed;
+  const [reward, setReward] = useState(used ? '' : edit?.reward ?? '');
   const [weeks, setWeeks] = useState<4 | 8 | 12>((edit?.rewardWeeks as 4 | 8 | 12) ?? 4);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -444,7 +460,9 @@ function GoalForm({ value, y, onClose }: { value: YearGoal | 'new' | null; y: Ye
         start_date: edit?.startDate ?? start, effective_from: edit ? changeFrom(edit.startDate, y.today) : start, today: y.today,
         days_per_week: waist ? 1 : days, target_value: tpl!.source === 'steps' ? Math.round(num(steps)) : null,
         start_value: waist && startCm.trim() ? cmNum(startCm) : null, goal_value: waist ? cmNum(goalCm) : null,
-        reward: reward.trim() || null, reward_weeks: reward.trim() && !waist ? weeks : null,
+        // Ya usada y sin escribir otra: se manda la misma, que no cambia nada.
+        reward: locked || (used && !reward.trim()) ? edit!.reward : reward.trim() || null,
+        reward_weeks: locked || (used && !reward.trim()) ? (edit!.rewardWeeks as 4 | 8 | 12 | null) : reward.trim() && !waist ? weeks : null,
       });
       y.reload(); onClose();
     } catch (e) { setError(message(e)); } finally { setBusy(false); }
@@ -483,8 +501,8 @@ function GoalForm({ value, y, onClose }: { value: YearGoal | 'new' | null; y: Ye
             </View>
           )}
           {tpl.source === 'steps' ? <Field label="Pasos por día" value={steps} onChangeText={setSteps} keyboardType="number-pad" /> : null}
-          <Field label="Si llego, me regalo… (opcional)" value={reward} onChangeText={setReward} maxLength={120} placeholder="Ej.: Unas zapatillas" hint="Solo lo ves vos." />
-          {reward.trim() && !waist ? (
+          {locked ? <T size={13} color={c.n400}>Tu recompensa ya está desbloqueada. Cuando te la des, vas a poder poner otra.</T> : <Field label={used ? 'Próxima recompensa (opcional)' : 'Si llego, me regalo… (opcional)'} value={reward} onChangeText={setReward} maxLength={120} placeholder="Ej.: Unas zapatillas" hint="Solo lo ves vos." />}
+          {!locked && reward.trim() && !waist ? (
             <View style={{ gap: 8 }}>
               <T size={13} w="medium" color={c.n400}>Cuando la sostenga</T>
               <Row>{([4, 8, 12] as const).map((n) => <Chip key={n} label={n + ' semanas'} selected={weeks === n} onPress={() => setWeeks(n)} />)}</Row>
