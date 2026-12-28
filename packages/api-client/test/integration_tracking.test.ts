@@ -3,7 +3,7 @@
  * Throwaway fake users only; they delete themselves at the end.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { dailyStreak, localDate, newId, type HabitDay } from '@kova/domain';
+import { dailyStreak, localDate, newId, yearState, type HabitDay } from '@kova/domain';
 import { createKovaClient, type KovaClient } from '../src/index.js';
 
 const URL = process.env.SUPABASE_URL;
@@ -80,6 +80,32 @@ describe.skipIf(!run)('Kova Health phase 4 (local Supabase)', () => {
     expect(days).toHaveLength(6);
     expect(dailyStreak(days, day)).toBe(3);
     expect(await b.habits.days('2025-10-20', day)).toEqual([]);
+  });
+
+  // Fechas de 2026: la base descarta mediciones con fecha futura.
+  it('year goals: automatic and manual goals feed one weekly streak', async () => {
+    const base = { year: 2026, start_date: '2026-11-02', effective_from: '2026-11-02', today: '2026-11-01' };
+    const steps = newId(), read = newId(), habit = newId();
+    await a.yearGoals.save({ ...base, id: steps, source: 'steps', name: 'Caminar', days_per_week: 2, target_value: 8000 });
+    await a.yearGoals.save({ ...base, id: read, source: 'habit', habit_id: habit, name: 'Leer', days_per_week: 4, reward: 'Un libro', reward_weeks: 4 });
+    await expect(a.yearGoals.save({ ...base, id: newId(), source: 'steps', name: 'Sin pasos', days_per_week: 2 })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+
+    // Marcada sin conexión: queda en la cola y se manda una sola vez.
+    const outbox = a.createOutbox();
+    for (const d of ['2026-11-02', '2026-11-03', '2026-11-04']) await outbox.enqueue({ kind: 'log_habit', input: { id: newId(), habit_id: habit, local_date: d } });
+    expect(await outbox.flush()).toMatchObject({ confirmed: 3 });
+    await outbox.flush();
+    await a.health.record([2, 3].map((d) => ({ id: newId(), metric: 'steps' as const, value: 8200, start_at: `2026-11-0${d}T08:00:00Z`, end_at: `2026-11-0${d}T18:00:00Z`, source: 'health_connect' as const, external_id: `yg-${d}-${habitsSalt}` })));
+
+    const goals = await a.yearGoals.list(2026, '2026-11-09');
+    expect(goals.map((g) => g.name)).toEqual(['Caminar', 'Leer']);
+    const s = yearState(goals, 2026, '2026-11-09');
+    expect(s.weeks.find((w) => w.start === '2026-11-02')!.goals.map((g) => [g.done, g.planned])).toEqual([[2, 2], [3, 4]]);
+    expect(s).toMatchObject({ streak: 1, bestDayRun: 3 });
+
+    await a.yearGoals.end(read, '2026-11-11');
+    expect((await a.yearGoals.list(2026, '2026-11-11')).find((g) => g.id === read)!.endDate).toBe('2026-11-16');
+    expect(await b.yearGoals.list(2026, '2026-11-09')).toEqual([]);
   });
 
   it('imports health data idempotently and builds the daily summary', async () => {

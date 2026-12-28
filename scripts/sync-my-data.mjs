@@ -41,6 +41,8 @@ async function all(build) {
   const out = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await build().range(from, from + 999);
+    // PGRST205: una tabla nueva que una de las dos bases todavía no tiene. No hay nada para copiar.
+    if (error?.code === 'PGRST205') return [];
     if (error) throw new Error(error.message);
     out.push(...data);
     if (data.length < 1000) return out;
@@ -87,6 +89,8 @@ const TABLES = [
   { t: 'habits', by: 'user_id', when: 'updated_at' },
   { t: 'habit_schedules', by: 'user_id', when: 'updated_at' },
   { t: 'habit_logs', by: 'user_id', when: 'updated_at' },
+  { t: 'year_goals', by: 'user_id', when: 'updated_at' },
+  { t: 'year_goal_targets', by: 'user_id', when: 'updated_at' },
   { t: 'body_measurements', by: 'user_id', when: 'updated_at' },
   { t: 'health_observations', by: 'user_id', when: 'updated_at' },
   { t: 'water_logs', by: 'user_id' },

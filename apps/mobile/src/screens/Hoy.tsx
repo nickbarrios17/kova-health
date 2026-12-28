@@ -15,6 +15,7 @@ import { HealthCard } from './HealthCard';
 import { WatchCard } from './WatchCard';
 import { TodayStretchCard } from './WorkoutCoach';
 import { Ajustes } from './Ajustes';
+import { Metas, MetasCard } from './Metas';
 import { Metric } from './Metric';
 import { useReportTarget } from '../report';
 
@@ -36,6 +37,7 @@ export function Hoy({ live, onOpenLive, onStart, onCreateRoutine }: {
   const [open, setOpen] = useState<MetricKey | null>(null);
   useReportTarget('hoy');
   const [settings, setSettings] = useState(false);
+  const [metas, setMetas] = useState(false);
 
   const q = useAsync(async () => {
     const [days, training, goals, insights, energy] = await Promise.all([
@@ -46,6 +48,7 @@ export function Hoy({ live, onOpenLive, onStart, onCreateRoutine }: {
   }, [today]);
 
   if (settings) return <Ajustes onClose={() => setSettings(false)} />;
+  if (metas) return <Metas onClose={() => { setMetas(false); q.reload(); }} />;
   if (open) return <Metric metric={open} onClose={() => { setOpen(null); q.reload(); }} />;
   if (q.loading && !q.data) return <Loading />;
   if (q.error) return <View style={{ padding: 16 }}><ErrorNote message={q.error} onRetry={q.reload} /></View>;
@@ -125,6 +128,8 @@ export function Hoy({ live, onOpenLive, onStart, onCreateRoutine }: {
           <Button variant="secondary" label="Crear una rutina" icon={Plus} onPress={onCreateRoutine} />
         )}
       </View>
+
+      <MetasCard refreshKey={q.data} onOpen={() => setMetas(true)} />
 
       {plan && !live ? (() => {
         const tips = workoutFuelTips({

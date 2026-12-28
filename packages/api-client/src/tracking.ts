@@ -25,6 +25,9 @@ import {
   NutritionGoalSchema,
   SaveHabitSchema,
   SaveRecipeSchema,
+  SaveYearGoalSchema,
+  firstMonday,
+  nextMonday,
   type BodyMeasurementInput,
   type FoodCreate,
   type GoalInput,
@@ -35,6 +38,9 @@ import {
   type NutritionGoalInput,
   type SaveHabitInput,
   type SaveRecipeInput,
+  type SaveYearGoalInput,
+  type YearGoal,
+  type YearGoalDay,
 } from '@kova/domain';
 import type { z } from 'zod';
 import type { SupabaseResult } from './errors.js';
@@ -160,6 +166,9 @@ export function createTracking({ sb, call, rpc, idempotent, parse }: TrackingDep
     },
     unlog: (logId: string) =>
       call(sb.from('habit_logs').update({ deleted_at: now() }).eq('id', logId).select().single()),
+    /** Quita todas las marcas de un hábito en un día. */
+    unlogDay: (habitId: string, localDate: string) =>
+      call(sb.from('habit_logs').update({ deleted_at: now() }).eq('habit_id', habitId).eq('local_date', localDate).is('deleted_at', null).select('id')),
     archive: (habitId: string) =>
       call(sb.from('habits').update({ archived_at: now() }).eq('id', habitId).select().single()),
     /** Per habit and day, judged with the schedule in force that day. Feed to dailyStreak/weeklyStreak. */
@@ -167,6 +176,47 @@ export function createTracking({ sb, call, rpc, idempotent, parse }: TrackingDep
       const r = parse(DateRangeSchema, { from, to });
       return rpc<Array<HabitDay & { habit_id: string }>>('habit_days', { p_from: r.from, p_to: r.to });
     },
+  };
+
+  /** Metas del año (docs/metas.md). El avance y la racha los calcula `yearState` de @kova/domain. */
+  const yearGoals = {
+    /** Las metas del año con sus días cumplidos hasta hoy, incluidas las que ya se quitaron. */
+    list: async (year: number, today: string): Promise<YearGoal[]> => {
+      // Una semana antes del primer lunes: lo que se marca antes de empezar también se ve.
+      const from = addDays(firstMonday(year), -7);
+      const last = addDays(firstMonday(year + 1), -1);
+      const to = today < from ? from : today > last ? last : today;
+      const [rows, days] = await Promise.all([
+        call(sb.from('year_goals').select('*, year_goal_targets(*)').eq('year', year).is('deleted_at', null)
+          .order('position').order('created_at')) as Promise<Array<Record<string, any>>>,
+        rpc<Array<{ goal_id: string; days: YearGoalDay[] }>>('year_goal_days', { p_year: year, p_from: from, p_to: to }),
+      ]);
+      const byGoal = new Map((days ?? []).map((d) => [d.goal_id, d.days]));
+      const n = (v: unknown) => (v == null ? null : Number(v));
+      return rows.map((r) => ({
+        id: r.id, source: r.source, name: r.name, icon: r.icon, habitId: r.habit_id,
+        startDate: r.start_date, endDate: r.end_date, startValue: n(r.start_value), goalValue: n(r.goal_value),
+        reward: r.reward, rewardWeeks: r.reward_weeks,
+        targets: (r.year_goal_targets as Array<Record<string, any>>)
+          .map((t) => ({ from: t.effective_from as string, daysPerWeek: Number(t.days_per_week), targetValue: n(t.target_value) }))
+          .sort((a, b) => a.from.localeCompare(b.from)),
+        days: byGoal.get(r.id) ?? [],
+      }));
+    },
+    /** Crea (idempotente por id) o edita; los días por semana nuevos rigen desde `effective_from`. */
+    save: async (input: SaveYearGoalInput) => {
+      const g = parse(SaveYearGoalSchema, input);
+      return idempotent(() =>
+        rpc('save_year_goal', {
+          p_id: g.id, p_year: g.year, p_source: g.source, p_name: g.name, p_start_date: g.start_date,
+          p_effective_from: g.effective_from, p_days_per_week: g.days_per_week, p_today: g.today, p_icon: g.icon ?? null,
+          p_habit_id: g.habit_id ?? null, p_target_value: g.target_value ?? null, p_start_value: g.start_value ?? null,
+          p_goal_value: g.goal_value ?? null, p_reward: g.reward || null, p_reward_weeks: g.reward ? g.reward_weeks ?? null : null,
+        }),
+      );
+    },
+    /** Deja de contar desde el lunes siguiente; si todavía no empezó, se borra. */
+    end: (id: string, today: string) => rpc('end_year_goal', { p_id: id, p_from: nextMonday(today) }),
   };
 
   const body = {
@@ -357,5 +407,5 @@ export function createTracking({ sb, call, rpc, idempotent, parse }: TrackingDep
     },
   };
 
-  return { nutrition, habits, body, health, goals, summaries, insights, energy };
+  return { nutrition, habits, yearGoals, body, health, goals, summaries, insights, energy };
 }
