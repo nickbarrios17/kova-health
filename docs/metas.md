@@ -1,6 +1,6 @@
 # Metas 2027: plan
 
-Estado: etapas 1 y 2 en Prueba y etapa 3 hecha (sin mergear). El mockup está en `design/prototypes/metas-2027/index.html`.
+Estado: las tres etapas hechas. Salen a la oficial con el lanzamiento del 28/12/2026. El mockup está en `design/prototypes/metas-2027/index.html`.
 
 ## Qué se construye
 
