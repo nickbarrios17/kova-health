@@ -165,6 +165,17 @@ Cosas a saber:
 - **Health Connect:** ver §4.
 - **Cuenta:** cerrar sesión o borrar la cuenta.
 
+### Metas del año (teléfono)
+
+En **Progreso → Metas 2027**, o desde la tarjeta de **Hoy**.
+
+- **Qué metas hay:** entrenar, proteína, pasos y cintura se miden solas. Las demás (leer, estirar, lo que escribas) las marcás vos, y también aparecen en Hábitos.
+- **La semana:** cada meta tiene sus días por semana, y esos días son el 100 %. El avance de la semana es el promedio de todas.
+- **La racha:** sigue si la semana cierra en 70 % o más. Verde es 100 %, amarillo 70 a 99 % y rojo menos de 70 %.
+- **La revancha:** si una semana cierra en rojo, completar la siguiente al 100 % recupera la racha. Hay una por mes.
+- **Te olvidaste de marcar:** en el detalle de la meta podés marcar días de esta semana y de la anterior.
+- **Cambiar o quitar una meta** rige desde el lunes siguiente. Las semanas cerradas no cambian.
+
 ### Tendencias (web)
 Elige una métrica (sueño, pasos, peso, calorías, proteína, HRV, frecuencia en reposo, ánimo) y verás **28 días** con tu media como línea discontinua. Los días sin datos quedan **vacíos**: no se rellenan con ceros.
 

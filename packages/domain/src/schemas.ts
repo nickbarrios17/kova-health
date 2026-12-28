@@ -319,6 +319,29 @@ export const SaveHabitSchema = z
     message: 'times_per_week is required for weekly habits and only for them',
   });
 
+/** Metas del año (docs/metas.md). Los lunes los valida también la base. */
+export const SaveYearGoalSchema = z
+  .object({
+    id: uuid,
+    year: z.number().int().min(2026).max(2100),
+    source: z.enum(['workouts', 'protein', 'steps', 'waist', 'habit']),
+    name: z.string().trim().min(1).max(80),
+    icon: z.string().regex(/^[a-z0-9-]{1,40}$/).nullish(),
+    habit_id: uuid.nullish(),
+    start_date: localDateStr,
+    effective_from: localDateStr,
+    today: localDateStr,
+    days_per_week: z.number().int().min(1).max(7),
+    target_value: z.number().positive().max(100_000).nullish(),
+    start_value: z.number().positive().max(100_000).nullish(),
+    goal_value: z.number().positive().max(100_000).nullish(),
+    reward: z.string().trim().max(120).nullish(),
+    reward_weeks: z.union([z.literal(4), z.literal(8), z.literal(12)]).nullish(),
+  })
+  .refine((g) => (g.source === 'habit') === (g.habit_id != null), { message: 'habit_id goes with manual goals only' })
+  .refine((g) => g.source !== 'steps' || g.target_value != null, { message: 'steps goals need a daily target' })
+  .refine((g) => g.source !== 'waist' || g.goal_value != null, { message: 'waist goals need a goal value' });
+
 export const LogHabitSchema = z.object({
   id: uuid,
   habit_id: uuid,
@@ -422,6 +445,7 @@ export type LogFoodInput = z.input<typeof LogFoodSchema>;
 export type SaveRecipeInput = z.input<typeof SaveRecipeSchema>;
 export type NutritionGoalInput = z.input<typeof NutritionGoalSchema>;
 export type SaveHabitInput = z.input<typeof SaveHabitSchema>;
+export type SaveYearGoalInput = z.input<typeof SaveYearGoalSchema>;
 export type LogHabitInput = z.input<typeof LogHabitSchema>;
 export type BodyMeasurementInput = z.input<typeof BodyMeasurementSchema>;
 export type HealthObservationInput = z.input<typeof HealthObservationSchema>;

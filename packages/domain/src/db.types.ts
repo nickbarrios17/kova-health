@@ -2159,6 +2159,115 @@ export type Database = {
           },
         ]
       }
+      year_goal_targets: {
+        Row: {
+          created_at: string
+          days_per_week: number
+          effective_from: string
+          goal_id: string
+          id: string
+          target_value: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days_per_week: number
+          effective_from: string
+          goal_id: string
+          id?: string
+          target_value?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          days_per_week?: number
+          effective_from?: string
+          goal_id?: string
+          id?: string
+          target_value?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "year_goal_targets_goal_id_user_id_fkey"
+            columns: ["goal_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "year_goals"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      year_goals: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          end_date: string | null
+          goal_value: number | null
+          habit_id: string | null
+          icon: string | null
+          id: string
+          name: string
+          position: number
+          reward: string | null
+          reward_weeks: number | null
+          source: string
+          start_date: string
+          start_value: number | null
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          end_date?: string | null
+          goal_value?: number | null
+          habit_id?: string | null
+          icon?: string | null
+          id?: string
+          name: string
+          position?: number
+          reward?: string | null
+          reward_weeks?: number | null
+          source: string
+          start_date: string
+          start_value?: number | null
+          updated_at?: string
+          user_id?: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          end_date?: string | null
+          goal_value?: number | null
+          habit_id?: string | null
+          icon?: string | null
+          id?: string
+          name?: string
+          position?: number
+          reward?: string | null
+          reward_weeks?: number | null
+          source?: string
+          start_date?: string
+          start_value?: number | null
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "year_goals_habit_id_user_id_fkey"
+            columns: ["habit_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
     }
     Views: {
       exercise_history: {
@@ -2508,6 +2617,10 @@ export type Database = {
           resting_hr_bpm: number
           sleep_min: number
           steps: number
+          watch_active_s: number
+          watch_kcal: number
+          watch_unmeasured_s: number
+          watch_workouts: number
           weight_kg: number
           workout_active_s: number
           workout_volume_kg: number
@@ -2537,6 +2650,34 @@ export type Database = {
         }
       }
       end_link: { Args: { p_link_id: string }; Returns: undefined }
+      end_year_goal: {
+        Args: { p_from: string; p_id: string }
+        Returns: {
+          created_at: string
+          deleted_at: string | null
+          end_date: string | null
+          goal_value: number | null
+          habit_id: string | null
+          icon: string | null
+          id: string
+          name: string
+          position: number
+          reward: string | null
+          reward_weeks: number | null
+          source: string
+          start_date: string
+          start_value: number | null
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "year_goals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       export_my_data: { Args: never; Returns: Json }
       habit_days: {
         Args: { p_from: string; p_to: string }
@@ -2552,6 +2693,15 @@ export type Database = {
         }[]
       }
       has_entitlement: { Args: { p_code: string }; Returns: boolean }
+      health_day: {
+        Args: { p_day: string }
+        Returns: {
+          at: string
+          extra: Json
+          metric: string
+          value: number
+        }[]
+      }
       household_people: {
         Args: never
         Returns: {
@@ -2677,8 +2827,8 @@ export type Database = {
           p_id: string
           p_moving_s: number
           p_name: string
-          p_started_at: string
           p_sport: string
+          p_started_at: string
           p_time_zone?: string
         }
         Returns: {
@@ -2861,6 +3011,50 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_year_goal: {
+        Args: {
+          p_days_per_week: number
+          p_effective_from: string
+          p_goal_value?: number
+          p_habit_id?: string
+          p_icon?: string
+          p_id: string
+          p_name: string
+          p_reward?: string
+          p_reward_weeks?: number
+          p_source: string
+          p_start_date: string
+          p_start_value?: number
+          p_target_value?: number
+          p_today: string
+          p_year: number
+        }
+        Returns: {
+          created_at: string
+          deleted_at: string | null
+          end_date: string | null
+          goal_value: number | null
+          habit_id: string | null
+          icon: string | null
+          id: string
+          name: string
+          position: number
+          reward: string | null
+          reward_weeks: number | null
+          source: string
+          start_date: string
+          start_value: number | null
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "year_goals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       search_foods: {
         Args: { p_limit?: number; p_q: string }
         Returns: {
@@ -2988,6 +3182,13 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      year_goal_days: {
+        Args: { p_from: string; p_to: string; p_year: number }
+        Returns: {
+          days: Json
+          goal_id: string
+        }[]
       }
     }
     Enums: {

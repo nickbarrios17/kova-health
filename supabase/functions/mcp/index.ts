@@ -4399,6 +4399,23 @@ var SaveHabitSchema = external_exports.object({
 }).refine((h) => h.frequency === "weekly" === (h.times_per_week != null), {
   message: "times_per_week is required for weekly habits and only for them"
 });
+var SaveYearGoalSchema = external_exports.object({
+  id: uuid,
+  year: external_exports.number().int().min(2026).max(2100),
+  source: external_exports.enum(["workouts", "protein", "steps", "waist", "habit"]),
+  name: external_exports.string().trim().min(1).max(80),
+  icon: external_exports.string().regex(/^[a-z0-9-]{1,40}$/).nullish(),
+  habit_id: uuid.nullish(),
+  start_date: localDateStr,
+  effective_from: localDateStr,
+  today: localDateStr,
+  days_per_week: external_exports.number().int().min(1).max(7),
+  target_value: external_exports.number().positive().max(1e5).nullish(),
+  start_value: external_exports.number().positive().max(1e5).nullish(),
+  goal_value: external_exports.number().positive().max(1e5).nullish(),
+  reward: external_exports.string().trim().max(120).nullish(),
+  reward_weeks: external_exports.union([external_exports.literal(4), external_exports.literal(8), external_exports.literal(12)]).nullish()
+}).refine((g) => g.source === "habit" === (g.habit_id != null), { message: "habit_id goes with manual goals only" }).refine((g) => g.source !== "steps" || g.target_value != null, { message: "steps goals need a daily target" }).refine((g) => g.source !== "waist" || g.goal_value != null, { message: "waist goals need a goal value" });
 var LogHabitSchema = external_exports.object({
   id: uuid,
   habit_id: uuid,
@@ -4546,16 +4563,27 @@ var GoalSchema = external_exports.object({
 }).refine((g) => g.target_date == null || g.target_date >= g.start_date, { message: "target_date before start_date" });
 var DateRangeSchema = external_exports.object({ from: localDateStr, to: localDateStr }).refine((r) => r.to >= r.from, "to must be on or after from");
 
+// packages/domain/src/habits.ts
+var addDays = (d, n) => {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day + n)).toISOString().slice(0, 10);
+};
+var weekStart = (d) => addDays(d, 1 - isoWeekday(d));
+
 // packages/domain/src/format.ts
 var parseDay = (d) => {
   const [y, m, day] = d.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, day));
 };
-var addDays = (d, n) => {
+var addDays2 = (d, n) => {
   const x = parseDay(d);
   x.setUTCDate(x.getUTCDate() + n);
   return x.toISOString().slice(0, 10);
 };
+
+// packages/domain/src/yearGoals.ts
+var firstMonday = (year) => weekStart(year + "-01-04");
+var nextMonday = (today) => addDays2(weekStart(today), 7);
 
 // packages/domain/src/insights.ts
 var mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -5771,14 +5799,14 @@ function createFood({ sb, call, toKovaError: toKovaError2 }) {
     },
     plan: {
       /** The active plan of a week (Monday), with its meals; null when there is none. */
-      get: async (weekStart) => {
-        const plan = await call(sb.from("meal_plans").select("id, week_start, targets, created_at").eq("week_start", weekStart).is("archived_at", null).maybeSingle());
+      get: async (weekStart2) => {
+        const plan = await call(sb.from("meal_plans").select("id, week_start, targets, created_at").eq("week_start", weekStart2).is("archived_at", null).maybeSingle());
         if (!plan) return null;
         const items = await call(sb.from("meal_plan_items").select("*").eq("plan_id", plan.id).order("local_date").order("slot"));
         return { ...plan, items: items.map(toMeal) };
       },
       /** Builds the week with the AI around the day targets; replaces that week's plan. */
-      generate: (weekStart, days2) => invoke("food-ai", { mode: "plan", week_start: weekStart, days: days2 }),
+      generate: (weekStart2, days2) => invoke("food-ai", { mode: "plan", week_start: weekStart2, days: days2 }),
       /** Another meal of about the same calories for that slot; `wish`: «algo con pollo». */
       swap: async (itemId, wish) => toMeal((await invoke("food-ai", { mode: "swap", item_id: itemId, wish: wish?.slice(0, 200) })).item),
       markLogged: (itemId) => call(sb.from("meal_plan_items").update({ logged_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", itemId).select("id").single())
@@ -5935,9 +5963,9 @@ function createPeople({ rpc }) {
     },
     deleteRoutine: (ownerId, routineId) => rpc("coach_delete_routine", { p_owner: ownerId, p_id: routineId }),
     /** The student's meal plan for a week ([] unless they share their nutrition with you). */
-    mealPlan: async (ownerId, weekStart) => (await rpc(
+    mealPlan: async (ownerId, weekStart2) => (await rpc(
       "person_meal_plan",
-      { p_owner: ownerId, p_week_start: weekStart }
+      { p_owner: ownerId, p_week_start: weekStart2 }
     )).map((r) => ({ ...r, kcal: Number(r.kcal), protein_g: Number(r.protein_g) }))
   };
 }
@@ -6042,12 +6070,68 @@ function createTracking({ sb, call, rpc, idempotent, parse: parse2 }) {
       });
     },
     unlog: (logId) => call(sb.from("habit_logs").update({ deleted_at: now() }).eq("id", logId).select().single()),
+    /** Quita todas las marcas de un hábito en un día. */
+    unlogDay: (habitId, localDate2) => call(sb.from("habit_logs").update({ deleted_at: now() }).eq("habit_id", habitId).eq("local_date", localDate2).is("deleted_at", null).select("id")),
     archive: (habitId) => call(sb.from("habits").update({ archived_at: now() }).eq("id", habitId).select().single()),
     /** Per habit and day, judged with the schedule in force that day. Feed to dailyStreak/weeklyStreak. */
     days: async (from, to) => {
       const r = parse2(DateRangeSchema, { from, to });
       return rpc("habit_days", { p_from: r.from, p_to: r.to });
     }
+  };
+  const yearGoals = {
+    /** Las metas del año con sus días cumplidos hasta hoy, incluidas las que ya se quitaron. */
+    list: async (year, today) => {
+      const from = addDays2(firstMonday(year), -7);
+      const last = addDays2(firstMonday(year + 1), -1);
+      const to = today < from ? from : today > last ? last : today;
+      const [rows2, days2] = await Promise.all([
+        call(sb.from("year_goals").select("*, year_goal_targets(*)").eq("year", year).is("deleted_at", null).order("position").order("created_at")),
+        rpc("year_goal_days", { p_year: year, p_from: from, p_to: to })
+      ]);
+      const byGoal = new Map((days2 ?? []).map((d) => [d.goal_id, d.days]));
+      const n = (v) => v == null ? null : Number(v);
+      return rows2.map((r) => ({
+        id: r.id,
+        source: r.source,
+        name: r.name,
+        icon: r.icon,
+        habitId: r.habit_id,
+        startDate: r.start_date,
+        endDate: r.end_date,
+        startValue: n(r.start_value),
+        goalValue: n(r.goal_value),
+        reward: r.reward,
+        rewardWeeks: r.reward_weeks,
+        targets: r.year_goal_targets.map((t) => ({ from: t.effective_from, daysPerWeek: Number(t.days_per_week), targetValue: n(t.target_value) })).sort((a, b) => a.from.localeCompare(b.from)),
+        days: byGoal.get(r.id) ?? []
+      }));
+    },
+    /** Crea (idempotente por id) o edita; los días por semana nuevos rigen desde `effective_from`. */
+    save: async (input) => {
+      const g = parse2(SaveYearGoalSchema, input);
+      return idempotent(
+        () => rpc("save_year_goal", {
+          p_id: g.id,
+          p_year: g.year,
+          p_source: g.source,
+          p_name: g.name,
+          p_start_date: g.start_date,
+          p_effective_from: g.effective_from,
+          p_days_per_week: g.days_per_week,
+          p_today: g.today,
+          p_icon: g.icon ?? null,
+          p_habit_id: g.habit_id ?? null,
+          p_target_value: g.target_value ?? null,
+          p_start_value: g.start_value ?? null,
+          p_goal_value: g.goal_value ?? null,
+          p_reward: g.reward || null,
+          p_reward_weeks: g.reward ? g.reward_weeks ?? null : null
+        })
+      );
+    },
+    /** Deja de contar desde el lunes siguiente; si todavía no empezó, se borra. */
+    end: (id, today) => rpc("end_year_goal", { p_id: id, p_from: nextMonday(today) })
   };
   const body = {
     /** Batch, idempotent on id and on (source, external_id). Returns how many rows were new. */
@@ -6131,11 +6215,11 @@ function createTracking({ sb, call, rpc, idempotent, parse: parse2 }) {
      * ranked with novelty/fatigue, and recorded as shown. Returns [] when there is not enough data.
      */
     today: async (today, limit = 5) => {
-      const from = addDays(today, -59);
+      const from = addDays2(today, -59);
       const [days2, habitDays, shown] = await Promise.all([
         rpc("daily_summaries", { p_from: from, p_to: today }),
         rpc("habit_days", { p_from: from, p_to: today }),
-        insights.shownCounts(addDays(today, -13))
+        insights.shownCounts(addDays2(today, -13))
       ]);
       const dinners = await call(
         sb.from("meal_items").select("logged_at, meals!inner(local_date, slot)").eq("meals.slot", "dinner").gte("meals.local_date", from).is("deleted_at", null).limit(2e3)
@@ -6177,7 +6261,7 @@ function createTracking({ sb, call, rpc, idempotent, parse: parse2 }) {
       const [profiles, goals2, days2, weights, comp] = await Promise.all([
         call(sb.from("profiles").select("sex, birth_year, height_cm, activity_level, weight_goal, goal_pace").limit(1)),
         call(sb.from("nutrition_goals").select("*").lte("effective_from", today).order("effective_from", { ascending: false }).limit(1)),
-        rpc("daily_summaries", { p_from: addDays(today, -7), p_to: today }),
+        rpc("daily_summaries", { p_from: addDays2(today, -7), p_to: today }),
         body.history("weight_kg", 1),
         body.composition()
       ]);
@@ -6231,7 +6315,7 @@ function createTracking({ sb, call, rpc, idempotent, parse: parse2 }) {
       return { mode: "dynamic", plan, kcal: day.kcal, proteinG: day.proteinG, carbsG: day.carbsG, fatG: day.fatG, rmr, bodyFat, day };
     }
   };
-  return { nutrition, habits, body, health, goals, summaries, insights, energy };
+  return { nutrition, habits, yearGoals, body, health, goals, summaries, insights, energy };
 }
 
 // packages/api-client/src/index.ts
@@ -6594,7 +6678,7 @@ function createTools(sb, kova) {
     return new Map(r.map((e) => [String(e.id), String(e.name)]));
   };
   const desdeValido = async (desde) => {
-    const min = addDays(await hoy(), -MAX_DIAS_ATRAS);
+    const min = addDays2(await hoy(), -MAX_DIAS_ATRAS);
     if (desde < min) throw new ErrorDeEntrada(`\xABdesde\xBB puede ir hasta ${MAX_DIAS_ATRAS} d\xEDas para atr\xE1s (${min}).`);
   };
   return {
@@ -6860,13 +6944,13 @@ Deno.serve(async (req) => {
       description: "Series de un ejercicio por d\xEDa, con el mejor 1RM estimado. Busca por nombre; si hay varios parecidos devuelve los candidatos. \xABdesde\xBB por defecto, hace 90 d\xEDas; como mucho, 366 d\xEDas para atr\xE1s.",
       inputSchema: z.object({ ejercicio: z.string().min(1).max(80), desde: Fecha.optional() }),
       annotations: READ_ONLY
-    }, ({ ejercicio, desde }) => answer(async () => tools.historialEjercicio(ejercicio, desde ?? addDays(await tools.hoy(), -90))));
+    }, ({ ejercicio, desde }) => answer(async () => tools.historialEjercicio(ejercicio, desde ?? addDays2(await tools.hoy(), -90))));
     s.registerTool("tendencia_corporal", {
       title: "Peso y medidas",
       description: "Peso, cintura, cuello y % de grasa desde una fecha (por defecto, hace 90 d\xEDas; como mucho, 366 d\xEDas para atr\xE1s). Sin mediciones borradas.",
       inputSchema: z.object({ desde: Fecha.optional() }),
       annotations: READ_ONLY
-    }, ({ desde }) => answer(async () => tools.tendenciaCorporal(desde ?? addDays(await tools.hoy(), -90))));
+    }, ({ desde }) => answer(async () => tools.tendenciaCorporal(desde ?? addDays2(await tools.hoy(), -90))));
     s.registerTool("rutinas", {
       title: "Rutinas",
       description: "Las rutinas activas con sus ejercicios y objetivos de series, repeticiones y carga.",

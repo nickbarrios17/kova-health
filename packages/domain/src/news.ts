@@ -20,6 +20,12 @@ export interface NewsDay {
 
 export const NEWS: NewsDay[] = [
   {
+    date: '2026-12-27',
+    items: [
+      { title: 'Metas 2027', body: 'En Progreso → Metas 2027 elegís qué querés sostener este año: entrenar, llegar a la proteína, caminar, medir la cintura o lo que quieras marcar vos. La racha es una sola: cada semana cuenta si el promedio de tus metas llega al 70 %. Si una semana sale floja, la siguiente completa la recupera, una vez por mes. Empieza el lunes 4 de enero.', preview: true },
+    ],
+  },
+  {
     date: '2026-12-22',
     items: [
       { title: 'Series que decían «No se encontró»', body: 'Si había quedado otra sesión abierta, por ejemplo en el reloj, las series nuevas no se podían guardar. Ahora la app te avisa en el momento, elegís con cuál seguir y se guarda todo lo que ya habías marcado.' },
