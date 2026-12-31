@@ -17,9 +17,17 @@ export const WAY_COLORS = { bicisenda: '#22b573', calle: '#7b68d9', avenida: '#f
 const MAPLIBRE = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl';
 const THREE_JS = 'https://unpkg.com/three@0.149.0/build/three.min.js';
 const PMTILES = 'https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js';
+// Fingerprints of those exact files: if unpkg ever served something else, the browser would refuse to run it.
+// Changing a version means computing its hash again: curl -s URL | openssl dgst -sha384 -binary | base64
+const SRI = {
+  maplibreJs: 'sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj',
+  maplibreCss: 'sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V',
+  three: 'sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R',
+  pmtiles: 'sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93',
+} as const;
 // Overture Maps buildings: OpenStreetMap plus Microsoft/Google footprints, so every block is filled.
-// If this release ever goes away, the map falls back to the OpenStreetMap buildings.
-const OVERTURE_BUILDINGS = 'https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-10-21.0/buildings.pmtiles';
+// Overture deletes releases after about two months: then the map falls back to the OpenStreetMap buildings.
+const OVERTURE_BUILDINGS = 'https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles';
 
 /** The page behind the map, for the containers so nothing flashes dark while it loads. */
 export const MAP_BG = '#f3f2ef';
@@ -58,11 +66,11 @@ const STYLE = {
 
 export const ROUTE_MAP_HTML = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="${MAPLIBRE}.css">
+<link rel="stylesheet" href="${MAPLIBRE}.css" integrity="${SRI.maplibreCss}" crossorigin="anonymous">
 <style>html,body,#m{margin:0;height:100%;background:${MAP_BG};touch-action:none;overscroll-behavior:none}.maplibregl-ctrl-attrib{font-size:10px}.maplibregl-ctrl-group button{width:36px;height:36px}</style>
 </head><body><div id="m"></div>
-<script src="${MAPLIBRE}.js"></script>
-<script src="${PMTILES}"></script>
+<script src="${MAPLIBRE}.js" integrity="${SRI.maplibreJs}" crossorigin="anonymous"></script>
+<script src="${PMTILES}" integrity="${SRI.pmtiles}" crossorigin="anonymous"></script>
 <script>
 (function(){
   var COLORS = ${JSON.stringify(WAY_COLORS)}, THREE_URL = '${THREE_JS}';
@@ -108,8 +116,12 @@ export const ROUTE_MAP_HTML = `<!doctype html><html><head><meta charset="utf-8">
   map.on('error', function(e){
     if (fellBack || !e || e.sourceId !== 'ov' || !map.getLayer('buildings-osm')) return;
     fellBack = true;
-    map.setLayoutProperty('buildings', 'visibility', 'none');
-    map.setLayoutProperty('buildings-osm', 'visibility', 'visible');
+    // The broken source has to go: while it is there the map never fires 'load', and nothing gets drawn.
+    setTimeout(function(){
+      map.removeLayer('buildings');
+      map.removeSource('ov');
+      map.setLayoutProperty('buildings-osm', 'visibility', 'visible');
+    }, 0);
   });
   if (!window.pmtiles) map.once('styledata', function(){ map.fire('error', { sourceId: 'ov' }); });
   map.on('click', function(e){
@@ -203,6 +215,7 @@ export const ROUTE_MAP_HTML = `<!doctype html><html><head><meta charset="utf-8">
     if (threeLoading) return;
     threeLoading = true;
     var s = document.createElement('script');
+    s.integrity = '${SRI.three}'; s.crossOrigin = 'anonymous';
     s.src = THREE_URL;
     s.onload = s.onerror = function(){ threeLoading = false; cb(); };
     document.head.appendChild(s);

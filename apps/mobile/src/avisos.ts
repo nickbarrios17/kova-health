@@ -11,7 +11,6 @@ const CHANNEL = 'metas', ONE = 'metas-una', MANY = 'metas-varias', DONE = 'hecho
 const PREFS = 'kova:avisos:', SENT = 'kova:avisos-plan';
 const idOf = (date: string) => 'metas-' + date;
 
-export const remindersAvailable = true;
 
 export async function loadReminders(user: string): Promise<ReminderPrefs> {
   try { return { ...NO_REMINDERS, ...JSON.parse((await AsyncStorage.getItem(PREFS + user)) ?? '{}') }; } catch { return NO_REMINDERS; }

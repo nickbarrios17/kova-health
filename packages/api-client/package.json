@@ -15,6 +15,6 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
     "@kova/domain": "0.1.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   }
 }

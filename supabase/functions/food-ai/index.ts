@@ -2,17 +2,9 @@
 // Gemini only reads and splits; numbers come from the Kova catalog when the food is there. When it is
 // not, the estimate travels as a range and is saved as 'estimated' only after the person confirms it.
 // The key lives only here (secret GEMINI_API_KEY). Each person has a daily cap of AI calls.
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { handler, readJson, requireUser, takeLimits, type Reply } from '../_shared/http.ts';
 import { publicKey, secretKey } from '../_shared/keys.ts';
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-const fail = (status: number, code: string, message: string) => json(status, { code, message });
 
 const DAILY_CAP = Number(Deno.env.get('AI_DAILY_CAP') ?? '40');
 // Google retires model names often: an explicit GEMINI_MODEL wins, then the rolling Flash alias, then
@@ -23,6 +15,7 @@ const MODELS = [Deno.env.get('GEMINI_MODEL'), 'gemini-3.5-flash-lite', 'gemini-f
 let discovered: string | null = null;
 const BUSY = Symbol('busy');
 const MAX_IMAGE_BYTES = 4_000_000;
+const MAX_BODY_BYTES = Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 64 * 1024; // base64, plus the rest of the body
 
 type Mode = 'describe' | 'photo' | 'label';
 
@@ -499,46 +492,30 @@ async function readMenu(body: any) {
   return { options };
 }
 
-
-// Las aplicaciones conectadas por OAuth (su token trae el claim client_id) son de solo lectura
-// (docs/mcp.md). Se mira después de getUser(), que ya validó el token con Supabase Auth.
-function isOAuthToken(authorization: string): boolean {
-  try {
-    const part = authorization.replace(/^Bearer\s+/i, '').split('.')[1] ?? '';
-    const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
-    const claims = JSON.parse(atob(b64));
-    return typeof claims.client_id === 'string' && claims.client_id !== '';
-  } catch {
-    return false;
-  }
-}
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  if (req.method !== 'POST') return fail(405, 'INVALID_INPUT', 'POST only');
-  const authorization = req.headers.get('Authorization') ?? '';
-  const url = Deno.env.get('SUPABASE_URL')!, anonKey = publicKey();
-  const serviceKey = secretKey();
-  const sb = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
-  const { data: who } = await sb.auth.getUser();
-  if (!who?.user) return fail(401, 'UNAUTHENTICATED', 'sign in');
-  if (isOAuthToken(authorization)) return fail(403, 'FORBIDDEN', 'Las aplicaciones conectadas tienen acceso de solo lectura.');
+Deno.serve(handler('food-ai', async (req, json: Reply) => {
+  const fail = (status: number, code: string, message: string) => json(status, { code, message });
+  const authorization = req.headers.get('Authorization');
+  const url = Deno.env.get('SUPABASE_URL')!, serviceKey = secretKey();
+  const sb = createClient(url, publicKey(), { global: { headers: { Authorization: authorization ?? '' } }, auth: { persistSession: false } });
+  const user = await requireUser(authorization, () => sb.auth.getUser());
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
-
-  let body: any;
-  try { body = await req.json(); } catch { return fail(400, 'INVALID_INPUT', 'json body'); }
+  const body = await readJson(req, MAX_BODY_BYTES);
+  // The daily cap below counts finished calls; this one also stops many calls sent at the same time.
+  const takeAi = () => takeLimits(admin, req, user, [{ name: 'ai', max: 10, seconds: 60 }, { name: 'ai-day', max: DAILY_CAP, seconds: 86400 }],
+    [{ name: 'ai', max: 30, seconds: 60 }], serviceKey);
   if (body?.mode === 'plan' || body?.mode === 'swap' || body?.mode === 'pantry' || body?.mode === 'menu' || body?.mode === 'now') {
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();
     const { count } = await admin.from('ai_requests').select('id', { count: 'exact', head: true })
-      .eq('user_id', who.user.id).gte('created_at', since);
+      .eq('user_id', user).gte('created_at', since);
     if ((count ?? 0) >= DAILY_CAP) return fail(429, 'RATE_LIMITED', 'daily AI limit');
+    await takeAi();
     try {
       const out = body.mode === 'now' ? await eatNow(sb, body) : body.mode === 'plan' ? await buildPlan(sb, body) : body.mode === 'swap' ? await swapMeal(sb, body) : body.mode === 'menu' ? await readMenu(body) : await readPantry(sb, body);
-      await admin.from('ai_requests').insert({ user_id: who.user.id, kind: body.mode === 'pantry' || body.mode === 'menu' ? body.mode : 'plan', ok: true });
+      await admin.from('ai_requests').insert({ user_id: user, kind: body.mode === 'pantry' || body.mode === 'menu' ? body.mode : 'plan', ok: true });
       return json(200, out);
     } catch (e) {
       const code = (e as { code?: string }).code ?? 'UPSTREAM';
-      await admin.from('ai_requests').insert({ user_id: who.user.id, kind: body.mode === 'pantry' || body.mode === 'menu' ? body.mode : 'plan', ok: false });
+      await admin.from('ai_requests').insert({ user_id: user, kind: body.mode === 'pantry' || body.mode === 'menu' ? body.mode : 'plan', ok: false });
       if (code === 'INVALID_INPUT') return fail(400, 'INVALID_INPUT', String((e as Error).message));
       console.error('plan', code, String((e as Error).message).slice(0, 200));
       return fail(code === 'RATE_LIMITED' ? 429 : code === 'NOT_CONFIGURED' || code === 'BUSY' ? 503 : 502, code === 'UPSTREAM' ? 'INTERNAL' : code, 'ai');
@@ -557,18 +534,19 @@ Deno.serve(async (req) => {
   // Daily cap per person (the photo is not stored anywhere).
   const since = new Date(Date.now() - 24 * 3600_000).toISOString();
   const { count } = await admin.from('ai_requests').select('id', { count: 'exact', head: true })
-    .eq('user_id', who.user.id).gte('created_at', since);
+    .eq('user_id', user).gte('created_at', since);
   if ((count ?? 0) >= DAILY_CAP) return fail(429, 'RATE_LIMITED', 'daily AI limit');
+  await takeAi();
 
   let raw: any;
   try {
     raw = await gemini(mode, text, image);
   } catch (e) {
     const code = (e as { code?: string }).code ?? 'UPSTREAM';
-    await admin.from('ai_requests').insert({ user_id: who.user.id, kind: mode, ok: false });
+    await admin.from('ai_requests').insert({ user_id: user, kind: mode, ok: false });
     return fail(code === 'RATE_LIMITED' ? 429 : code === 'NOT_CONFIGURED' || code === 'BUSY' ? 503 : 502, code === 'UPSTREAM' ? 'INTERNAL' : code, 'ai');
   }
-  await admin.from('ai_requests').insert({ user_id: who.user.id, kind: mode, ok: true });
+  await admin.from('ai_requests').insert({ user_id: user, kind: mode, ok: true });
 
   if (mode === 'label') {
     if (!raw?.readable) return json(200, { label: null });
@@ -600,4 +578,4 @@ Deno.serve(async (req) => {
     return { ...it, candidates };
   }));
   return json(200, { items: matched, unclear: str(raw?.unclear, 200) });
-});
+}));

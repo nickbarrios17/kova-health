@@ -55,23 +55,6 @@ export function ReadinessRing({ size = 112 }: { size?: number }) {
   );
 }
 
-/** Seven-day mini bars (7 × 8 px, gap 4, max 36): today in accent or its state colour; no data is a 2 px mark. */
-export function MiniBars({ values, todayColor = 'var(--color-accent)', label }: { values: Array<number | null>; todayColor?: string; label: string }) {
-  const max = Math.max(...values.map((v) => v ?? 0), 0);
-  return (
-    <span role="img" aria-label={label} style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 36 }}>
-      {values.map((v, i) => {
-        const today = i === values.length - 1;
-        const h = v == null || max === 0 ? 2 : Math.max(4, Math.round((v / max) * 36));
-        return (
-          <span key={i} style={{ width: 8, height: h, borderRadius: v == null ? 1 : '3px 3px 1px 1px',
-            background: v == null ? 'var(--kova-surface-raised)' : today ? todayColor : 'var(--kova-chart-muted)' }} />
-        );
-      })}
-    </span>
-  );
-}
-
 /** Brief notice: 3 s, bottom right, polite live region. */
 const ToastCtx = createContext<(text: string) => void>(() => undefined);
 export const useToast = () => useContext(ToastCtx);

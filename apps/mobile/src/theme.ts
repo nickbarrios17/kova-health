@@ -53,28 +53,6 @@ export const r = { sm: 4, md: 8, lg: 14 } as const;
 /** Nocturno Vital radii. */
 export const rad = { badge: 6, control: 12, button: 14, card: 18, lg: 16, xl: 20, sheet: 24, pill: 999 } as const;
 
-/** Spacing scale (dp). */
-export const sp = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
-
-/** Type scale for phones (dp), with line height as a multiplier. */
-export const typeScale = {
-  display: { size: 36, lh: 1.0, w: 'semibold' },
-  title1: { size: 26, lh: 1.15, w: 'semibold' },
-  metric: { size: 24, lh: 1.1, w: 'semibold' },
-  title2: { size: 17, lh: 1.2, w: 'semibold' },
-  title3: { size: 17, lh: 1.3, w: 'semibold' },
-  body: { size: 15, lh: 1.55, w: 'regular' },
-  bodyStrong: { size: 15, lh: 1.45, w: 'medium' },
-  label: { size: 13, lh: 1.4, w: 'medium' },
-  caption: { size: 12, lh: 1.4, w: 'regular' },
-  axis: { size: 11, lh: 1.2, w: 'medium' },
-} as const;
-
-/** Touch targets (dp). */
-export const touch = { min: 48, primary: 52, icon: 44 } as const;
-
-export const motion = { fast: 120, base: 200, slow: 320, skeleton: 1200, toast: 3000 } as const;
-
 export const font = {
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
