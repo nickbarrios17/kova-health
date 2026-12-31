@@ -6657,6 +6657,19 @@ function createKovaClient(opts) {
 import { McpServer, createMcpHandler } from "npm:@modelcontextprotocol/server@2.6.0";
 import { z } from "npm:zod@4.3.6";
 
+// supabase/functions/_shared/keys.ts
+var deno = (name) => globalThis.Deno.env.get(name);
+function pick(env, plural, legacy) {
+  try {
+    const keys = JSON.parse(env(plural) ?? "{}");
+    const key = keys.default ?? Object.values(keys)[0];
+    if (typeof key === "string" && key) return key;
+  } catch {
+  }
+  return env(legacy) ?? "";
+}
+var publicKey = (env = deno) => pick(env, "SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY");
+
 // supabase/functions-src/mcp/tools.ts
 var MAX_DIAS = 93;
 var MAX_DIAS_ATRAS = 366;
@@ -6808,20 +6821,20 @@ function createTools(sb, kova) {
       const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
       const found = await rows(sb.from("exercises").select("id, name").is("archived_at", null).ilike("name", like).limit(20));
       const exact = found.filter((e) => String(e.name).toLowerCase() === q.toLowerCase());
-      let pick = exact.length === 1 ? exact : found.length === 1 ? found : [];
-      if (!pick.length && found.length > 1) {
+      let pick2 = exact.length === 1 ? exact : found.length === 1 ? found : [];
+      if (!pick2.length && found.length > 1) {
         const ids = /* @__PURE__ */ new Set();
         for (const e of found) {
           const { count, error } = await sb.from("exercise_history").select("set_id", { count: "exact", head: true }).eq("exercise_id", String(e.id)).gte("local_date", desde);
           if (error) throw new Error("No se pudieron leer los datos.");
           if (count) ids.add(String(e.id));
         }
-        if (ids.size === 1) pick = found.filter((e) => ids.has(String(e.id)));
+        if (ids.size === 1) pick2 = found.filter((e) => ids.has(String(e.id)));
       }
-      if (!pick.length) {
+      if (!pick2.length) {
         return { ejercicio: null, candidatos: found.map((e) => e.name), nota: found.length ? "Hay varios, eleg\xED uno." : "No encontr\xE9 ese ejercicio." };
       }
-      const ex = pick[0];
+      const ex = pick2[0];
       const h = await todas(
         (a, b) => sb.from("exercise_history").select("set_id, local_date, set_index, set_type, weight_kg, reps, duration_s, rpe, e1rm_kg").eq("exercise_id", String(ex.id)).gte("local_date", desde).order("completed_at").order("set_id").range(a, b)
       );
@@ -6844,8 +6857,8 @@ function createTools(sb, kova) {
       const r = await todas(
         (a, b) => sb.from("body_measurements").select("id, metric, value, local_date, source, is_estimated").in("metric", ["weight_kg", "waist_cm", "neck_cm", "body_fat_pct"]).is("deleted_at", null).gte("local_date", desde).order("measured_at").order("id").range(a, b)
       );
-      const pick = (m) => r.filter((x) => x.metric === m).map((x) => ({ fecha: x.local_date, valor: num2(x.value), fuente: x.source, ...x.is_estimated ? { estimado: true } : {} }));
-      return { peso_kg: pick("weight_kg"), cintura_cm: pick("waist_cm"), cuello_cm: pick("neck_cm"), grasa_corporal_pct: pick("body_fat_pct") };
+      const pick2 = (m) => r.filter((x) => x.metric === m).map((x) => ({ fecha: x.local_date, valor: num2(x.value), fuente: x.source, ...x.is_estimated ? { estimado: true } : {} }));
+      return { peso_kg: pick2("weight_kg"), cintura_cm: pick2("waist_cm"), cuello_cm: pick2("neck_cm"), grasa_corporal_pct: pick2("body_fat_pct") };
     },
     async rutinas() {
       const rs = await rows(
@@ -6920,7 +6933,7 @@ Deno.serve(async (req) => {
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!token) return json(401, { error: "Falta el token." }, challenge());
   const url = Deno.env.get("SUPABASE_URL");
-  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const anon = publicKey();
   const sb = createClient2(url, anon, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false }

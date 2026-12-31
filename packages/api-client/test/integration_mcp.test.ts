@@ -195,6 +195,36 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
     }
   });
 
+  it('con un token OAuth no se cambia la contraseña; un enlace de recuperación sí la cambia', async () => {
+    // Cuenta propia: cambiar la contraseña cierra las demás sesiones.
+    const u = createKovaClient({ url: URL!, anonKey: ANON! });
+    const email = `it-mcp-pw-${Date.now()}@kova.test`;
+    await u.auth.signUp(email, PASSWORD);
+    await u.auth.signIn(email, PASSWORD);
+    const o = await oauthToken(u);
+    const put = (token: string, body: unknown) => fetch(`${URL}/auth/v1/user`, {
+      method: 'PUT', headers: { apikey: ANON!, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    try {
+      const taken = await put(o.access, { password: 'robada-1234' });
+      expect(taken.status).toBeGreaterThanOrEqual(400);
+      const wrong = await put(o.access, { password: 'robada-1234', current_password: 'no-es-esta-1' });
+      expect(wrong.status).toBeGreaterThanOrEqual(400);
+      const c = createKovaClient({ url: URL!, anonKey: ANON! });
+      await c.auth.signIn(email, PASSWORD); // sigue siendo la de siempre
+
+      const link = await (await admin('generate_link', { method: 'POST', body: JSON.stringify({ type: 'recovery', email }) })).json();
+      const back = createKovaClient({ url: URL!, anonKey: ANON! });
+      const v = await back.supabase.auth.verifyOtp({ type: 'recovery', token_hash: link.hashed_token });
+      expect(v.error).toBeNull();
+      await back.auth.updatePassword('nueva-pass-1234');
+      await c.auth.signIn(email, 'nueva-pass-1234');
+      await c.account.delete();
+    } finally {
+      await o.cleanup();
+    }
+  });
+
   it('revocar el acceso corta el token y el refresh', async () => {
     const o = await oauthToken(a.c);
     try {

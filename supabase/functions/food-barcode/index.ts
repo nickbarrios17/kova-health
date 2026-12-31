@@ -2,6 +2,7 @@
 // Products are cached in public.off_products (also "not found", for a week) so the public API is not
 // hit for every scan. The app shows "© Open Food Facts contributors" wherever this data appears.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { publicKey, secretKey } from '../_shared/keys.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -65,7 +66,7 @@ function isOAuthToken(authorization: string): boolean {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const authorization = req.headers.get('Authorization') ?? '';
-  const url = Deno.env.get('SUPABASE_URL')!, anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const url = Deno.env.get('SUPABASE_URL')!, anonKey = publicKey();
   const sb = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: who } = await sb.auth.getUser();
   if (!who?.user) return json(401, { code: 'UNAUTHENTICATED', message: 'sign in' });
@@ -75,7 +76,7 @@ Deno.serve(async (req) => {
   try { code = String((await req.json())?.code ?? '').replace(/\D/g, ''); } catch { /* empty */ }
   if (!/^[0-9]{8,14}$/.test(code)) return json(400, { code: 'INVALID_INPUT', message: 'barcode' });
 
-  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const admin = createClient(url, secretKey(), { auth: { persistSession: false } });
   const { data: cached } = await admin.from('off_products').select('*').eq('barcode', code).maybeSingle();
   if (cached) {
     const age = (Date.now() - Date.parse(cached.fetched_at)) / 86400_000;

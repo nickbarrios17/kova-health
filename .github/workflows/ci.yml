@@ -20,7 +20,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: 2.111.0
+          version: 3.8.0
 
       - run: npm ci
 
@@ -45,8 +45,9 @@ jobs:
       - name: Apply migrations + seed
         run: supabase db reset
 
+      # Solo lo nuestro: extensions trae funciones de Supabase que no controlamos.
       - name: Database lint
-        run: supabase db lint --level warning --fail-on error
+        run: supabase db lint --schema public,private --level warning --fail-on error
 
       - name: pgTAP (schema, RLS, business rules)
         run: supabase test db
@@ -59,7 +60,7 @@ jobs:
       - name: Integration tests (api-client against local stack)
         run: |
           eval "$(supabase status -o env | sed 's/^/export /')"
-          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run test:integration
+          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$PUBLISHABLE_KEY" SUPABASE_SERVICE_ROLE_KEY="$SECRET_KEY" npm run test:integration
 
       - if: failure()
         run: cat functions.log || true

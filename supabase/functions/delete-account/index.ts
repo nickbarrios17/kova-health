@@ -2,6 +2,7 @@
 // function environment (injected by Supabase) and never in clients.
 // All user data is removed by `on delete cascade` from auth.users.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { publicKey, secretKey } from '../_shared/keys.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -44,8 +45,8 @@ Deno.serve(async (req) => {
   }
 
   const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const anonKey = publicKey();
+  const serviceKey = secretKey();
   if (!url || !anonKey || !serviceKey) return json(500, { code: 'INTERNAL', message: 'Server misconfigured' });
 
   // Identify the caller from their own JWT; never from the request body.

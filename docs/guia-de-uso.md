@@ -83,7 +83,7 @@ Teléfono: **Progreso → Cuenta → Borrar mi cuenta y mis datos** → confirma
 ### Tus datos
 - Son privados: cada consulta va con tu sesión y la base de datos solo devuelve tus filas.
 - Se guardan en Supabase (región São Paulo).
-- Puedes pedir una **copia completa** de tus datos en formato JSON (función `export_my_data`; la pantalla para descargarla llegará a la web).
+- **Copia completa:** en el teléfono, **Ajustes → Cuenta → Descargar mis datos** guarda un archivo JSON con todo lo tuyo en la carpeta que elijas.
 
 ---
 
@@ -265,7 +265,6 @@ Cosas que solo puedes hacer tú, porque requieren tu cuenta, tu dispositivo o un
 
 Lo que **todavía no está construido** (para que no te sorprenda):
 - Editor de rutinas y de hábitos avanzados en la app (crear, reordenar, horarios semanales).
-- Pantalla de exportación de datos en la web.
 - App de iPhone y HealthKit (no se puede compilar iOS desde Windows).
 - Pagos y funciones premium (la base de permisos ya existe, sin proveedor de cobro).
 - Modelo de «Preparación» y la parte del Coach con IA (Gemini), que el diseño deja para fases posteriores.

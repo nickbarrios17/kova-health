@@ -7,6 +7,7 @@
 // Each route carries `safety` (meters through zones with many robberies or crashes, partidos, reports nearby).
 // POST { action: 'search', text, near?: [lng,lat] }                    → { places: [{ name, label, coord }] }
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { publicKey } from '../_shared/keys.ts';
 
 const ORS = 'https://api.openrouteservice.org';
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
@@ -233,7 +234,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { code: 'METHOD_NOT_ALLOWED', message: 'Use POST' });
 
   const authorization = req.headers.get('Authorization');
-  const url = Deno.env.get('SUPABASE_URL'), anonKey = Deno.env.get('SUPABASE_ANON_KEY');
+  const url = Deno.env.get('SUPABASE_URL'), anonKey = publicKey();
   if (!authorization || !url || !anonKey) return json(401, { code: 'UNAUTHENTICATED', message: 'Missing credentials' });
   const sb = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: who } = await sb.auth.getUser();
