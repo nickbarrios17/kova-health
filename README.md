@@ -9,6 +9,7 @@ Health and fitness platform: web (analysis), mobile (daily actions and the gym),
 | `docs/architecture.md`, `docs/adr/` | Architecture and decisions |
 | `docs/api.md`, `docs/sync.md` | Data access contract and cross-device sync protocol |
 | `docs/setup.md`, `docs/env.md` | Local setup, tests, deployment, environment variables |
+| `docs/seguridad.md` | Security: headers, CORS, rate limits, sessions |
 | `supabase/` | Migrations, seed (local only), pgTAP tests, `delete-account` Edge Function |
 | `packages/domain` | Zod contracts, units, time zones, workout math, session state machine |
 | `packages/api-client` | Typed Supabase data access, retries, offline outbox |

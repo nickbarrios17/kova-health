@@ -26,8 +26,8 @@ const SRI = {
   pmtiles: 'sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93',
 } as const;
 // Overture Maps buildings: OpenStreetMap plus Microsoft/Google footprints, so every block is filled.
-// If this release ever goes away, the map falls back to the OpenStreetMap buildings.
-const OVERTURE_BUILDINGS = 'https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-10-21.0/buildings.pmtiles';
+// Overture deletes releases after about two months: then the map falls back to the OpenStreetMap buildings.
+const OVERTURE_BUILDINGS = 'https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles';
 
 /** The page behind the map, for the containers so nothing flashes dark while it loads. */
 export const MAP_BG = '#f3f2ef';
@@ -116,8 +116,12 @@ export const ROUTE_MAP_HTML = `<!doctype html><html><head><meta charset="utf-8">
   map.on('error', function(e){
     if (fellBack || !e || e.sourceId !== 'ov' || !map.getLayer('buildings-osm')) return;
     fellBack = true;
-    map.setLayoutProperty('buildings', 'visibility', 'none');
-    map.setLayoutProperty('buildings-osm', 'visibility', 'visible');
+    // The broken source has to go: while it is there the map never fires 'load', and nothing gets drawn.
+    setTimeout(function(){
+      map.removeLayer('buildings');
+      map.removeSource('ov');
+      map.setLayoutProperty('buildings-osm', 'visibility', 'visible');
+    }, 0);
   });
   if (!window.pmtiles) map.once('styledata', function(){ map.fire('error', { sourceId: 'ov' }); });
   map.on('click', function(e){
