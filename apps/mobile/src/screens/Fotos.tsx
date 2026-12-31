@@ -16,6 +16,7 @@ import { useAsync } from '../useAsync';
 type Pose = ProgressPhoto['pose'];
 const POSES: Array<[Pose, string]> = [['front', 'Frente'], ['side', 'Perfil'], ['back', 'Espalda']];
 const when = (d: string) => dayMonth(d) + ' ' + d.slice(0, 4);
+const short = (d: string) => Number(d.slice(8)) + '/' + Number(d.slice(5, 7)) + '/' + d.slice(2, 4);
 
 export function Fotos({ onClose }: { onClose: () => void }) {
   const { prefs } = useSession();
@@ -103,7 +104,7 @@ export function Fotos({ onClose }: { onClose: () => void }) {
                   <Photo p={p} ratio={3 / 4} selected={list.length > 1 && p.id === (side === 'before' ? before : after)!.id} />
                 </Pressable>
                 <Row style={{ justifyContent: 'space-between' }}>
-                  <T size={12} color={c.n400}>{when(p.taken_on)}</T>
+                  <T size={12} color={c.n400}>{short(p.taken_on)}</T>
                   <Pressable onPress={() => setRemoving(p)} disabled={busy != null} hitSlop={10} accessibilityRole="button" accessibilityLabel={'Borrar la foto del ' + when(p.taken_on)} style={{ padding: 6 }}>
                     <Trash size={16} color={c.n400} />
                   </Pressable>
