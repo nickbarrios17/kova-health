@@ -5747,6 +5747,38 @@ function createConnector({ sb, call }) {
   };
 }
 
+// packages/api-client/src/photos.ts
+function createPhotos({ sb, call, uid }) {
+  const bucket = () => sb.storage.from("progress-photos");
+  const removeRow = (id) => call(sb.from("progress_photos").delete().eq("id", id).select("id"));
+  return {
+    /** Más nuevas primero. */
+    list: async () => {
+      const me = await uid();
+      const rows2 = await call(sb.from("progress_photos").select("id, taken_on, pose").order("taken_on", { ascending: false }).order("created_at", { ascending: false }));
+      if (!rows2.length) return [];
+      const urls = await call(bucket().createSignedUrls(rows2.map((r) => `${me}/${r.id}`), 3600));
+      const byPath = new Map(urls.map((u) => [u.path, u.error ? null : u.signedUrl]));
+      return rows2.map((r) => ({ ...r, url: byPath.get(`${me}/${r.id}`) ?? null }));
+    },
+    /** `jpeg` ya viene comprimido y sin EXIF. */
+    add: async (p) => {
+      const me = await uid();
+      await call(sb.from("progress_photos").insert({ id: p.id, taken_on: p.taken_on, pose: p.pose }).select("id"));
+      try {
+        await call(bucket().upload(`${me}/${p.id}`, p.jpeg, { contentType: "image/jpeg" }));
+      } catch (e) {
+        await removeRow(p.id).catch(() => void 0);
+        throw e;
+      }
+    },
+    remove: async (id) => {
+      await call(bucket().remove([`${await uid()}/${id}`]));
+      await removeRow(id);
+    }
+  };
+}
+
 // packages/api-client/src/food.ts
 var MESSAGES = {
   RATE_LIMITED: "Llegaste al l\xEDmite de consultas de hoy. Prob\xE1 de nuevo ma\xF1ana o cargalo a mano.",
@@ -6665,6 +6697,7 @@ function createKovaClient(opts) {
     admin,
     people,
     connector: createConnector({ sb, call }),
+    photos: createPhotos({ sb, call, uid }),
     sync,
     account,
     entitlements: { has: (code) => rpc("has_entitlement", { p_code: code }) },

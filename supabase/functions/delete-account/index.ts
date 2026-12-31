@@ -1,6 +1,7 @@
 // Deletes the caller's account. Privileged: uses the service role, which exists only in the
 // function environment (injected by Supabase) and never in clients.
-// All user data is removed by `on delete cascade` from auth.users.
+// All user data is removed by `on delete cascade` from auth.users; the photos in Storage do not
+// cascade, so they go first: if that fails, nothing else is deleted and the person can retry.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { publicKey, secretKey } from '../_shared/keys.ts';
 
@@ -59,6 +60,18 @@ Deno.serve(async (req) => {
   if (isOAuthToken(authorization)) return json(403, { code: 'FORBIDDEN', message: 'Connected apps are read-only' });
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const photos = admin.storage.from('progress-photos');
+  for (let i = 0; i < 50; i++) {
+    const { data: files, error: listError } = await photos.list(data.user.id, { limit: 100 });
+    // Un proyecto sin el bucket todavía no tiene fotos que borrar.
+    if (listError && /bucket not found/i.test(listError.message)) break;
+    const { error: removeError } = listError || !files?.length ? { error: listError } : await photos.remove(files.map((f) => `${data.user.id}/${f.name}`));
+    if (removeError) {
+      console.error('delete-account: photos failed', removeError.message);
+      return json(500, { code: 'INTERNAL', message: 'Could not delete account' });
+    }
+    if (!files?.length) break;
+  }
   const { error: deleteError } = await admin.auth.admin.deleteUser(data.user.id);
   if (deleteError) {
     console.error('delete-account failed', deleteError.message);

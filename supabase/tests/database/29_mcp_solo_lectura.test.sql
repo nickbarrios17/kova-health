@@ -26,7 +26,8 @@ select is((
 
 select is((
   select count(*) from pg_policies where schemaname = 'storage' and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
-), 0::bigint, 'Storage no tiene políticas de escritura para usuarios');
+    and coalesce(qual, '') || coalesce(with_check, '') !~* 'not .*is_oauth\(\)'
+), 0::bigint, 'toda política de escritura de Storage deja afuera a los tokens OAuth');
 
 insert into auth.users (id, instance_id, aud, role, email) values
   ('29292929-2929-4929-8929-292929292929', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'mcp@test.local');
