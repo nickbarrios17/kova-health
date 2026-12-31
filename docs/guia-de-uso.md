@@ -77,6 +77,9 @@ La meta es una **estimación**, no una indicación médica. Para cambiarla despu
 - Teléfono: **Progreso → Cuenta → Cerrar sesión**.
 - Reloj: en Inicio, **Cerrar sesión**. Si había un entreno a medias, se descarta del reloj; lo ya enviado queda guardado.
 
+### Claude como entrenador
+Si conectaste Claude a tu cuenta, en **Ajustes → Claude como entrenador** decidís si puede editar. Prendido, le podés pedir «revisá las calorías de ayer», «cambiame el press por algo que no me moleste el hombro» o «¿qué ves en mis comentarios?». Cada cambio aparece ahí con su motivo y se deshace con un toque.
+
 ### Borrar la cuenta
 Teléfono: **Progreso → Cuenta → Borrar mi cuenta y mis datos** → confirmar. Se borran **para siempre** la cuenta y todo lo registrado. No se puede deshacer.
 

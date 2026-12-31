@@ -1,5 +1,5 @@
 // Herramientas de solo lectura del conector MCP (plan-mcp-kova.md). Todo pasa por el cliente de
-// Supabase del que llama, con RLS: nunca service_role. Nada de acá escribe, borra ni marca.
+// Supabase del que llama, con RLS: nunca service_role. Nada de acá escribe: eso está en coach.ts.
 // Los datos que faltan salen como null, no como cero. Las unidades van en el nombre del campo.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { KovaClient } from '@kova/api-client';
@@ -13,14 +13,14 @@ const PAGINA = 1000;
 const MAX_FILAS = 20_000;
 export const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires';
 
-type Row = Record<string, unknown>;
-const num = (v: unknown): number | null => (v == null ? null : Number(v));
+export type Row = Record<string, unknown>;
+export const num = (v: unknown): number | null => (v == null ? null : Number(v));
 const days = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
 /** Error que se le muestra a Claude tal cual (sin datos de salud). */
 export class ErrorDeEntrada extends Error {}
 
-async function rows(p: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<Row[]> {
+export async function rows(p: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<Row[]> {
   const { data, error } = await p;
   if (error) throw new Error('No se pudieron leer los datos.');
   return (data ?? []) as Row[];
@@ -28,7 +28,7 @@ async function rows(p: PromiseLike<{ data: unknown; error: { message: string } |
 
 type Res = { data: unknown; error: { message: string } | null };
 /** Trae todas las filas por páginas. La consulta tiene que tener un orden estable (con desempate por id). */
-async function todas(pagina: (desde: number, hasta: number) => PromiseLike<Res>): Promise<Row[]> {
+export async function todas(pagina: (desde: number, hasta: number) => PromiseLike<Res>): Promise<Row[]> {
   const out: Row[] = [];
   for (let i = 0; ; i += PAGINA) {
     const r = await rows(pagina(i, i + PAGINA - 1));
@@ -119,7 +119,7 @@ export function createTools(sb: SupabaseClient, kova: KovaClient) {
       };
     },
 
-    async entrenamientos(desde: string, hasta: string) {
+    async entrenamientos(desde: string, hasta: string, conIds = false) {
       rango(desde, hasta);
       const ses = await todas((a, b) =>
         sb.from('session_summaries')
@@ -137,6 +137,10 @@ export function createTools(sb: SupabaseClient, kova: KovaClient) {
         )));
       }
       const names = await exerciseNames(sets.map((s) => String(s.exercise_id)));
+      const notas = new Map<string, unknown>();
+      for (let i = 0; i < ids.length; i += 100) {
+        for (const n of await rows(sb.from('workout_sessions').select('id, notes').in('id', ids.slice(i, i + 100)).not('notes', 'is', null))) notas.set(String(n.id), n.notes);
+      }
       return ses.map((s) => {
         const mine = sets.filter((x) => x.session_id === s.session_id);
         const byEx = new Map<string, Row[]>();
@@ -157,9 +161,11 @@ export function createTools(sb: SupabaseClient, kova: KovaClient) {
           kcal: num(s.energy_kcal),
           kcal_estimadas: s.energy_kcal == null ? null : Boolean(s.energy_is_estimated),
           records: num(s.pr_count),
+          comentario: notas.get(String(s.session_id)) ?? null,
           ejercicios: [...byEx].map(([nombre, xs]) => ({
             nombre,
             series: xs.map((x) => ({
+              ...(conIds ? { id: x.set_id } : {}),
               kg: num(x.weight_kg), reps: num(x.reps), seg: num(x.duration_s), m: num(x.distance_m), rpe: num(x.rpe),
               ...(x.set_type !== 'working' ? { tipo: x.set_type } : {}),
             })),
@@ -224,7 +230,7 @@ export function createTools(sb: SupabaseClient, kova: KovaClient) {
 
     async rutinas() {
       const rs = await rows(
-        sb.from('routines').select('id, name, notes, schedule_days').is('deleted_at', null).is('archived_at', null).order('name'),
+        sb.from('routines').select('id, name, notes, schedule_days, assigned_by').is('deleted_at', null).is('archived_at', null).order('name'),
       );
       const ids = rs.map((r) => String(r.id));
       const ex = ids.length
@@ -236,7 +242,9 @@ export function createTools(sb: SupabaseClient, kova: KovaClient) {
         : [];
       const names = await exerciseNames(ex.map((e) => String(e.exercise_id)));
       return rs.map((r) => ({
+        id: r.id,
         nombre: r.name,
+        ...(r.assigned_by ? { de_su_coach: true } : {}),
         notas: r.notes ?? null,
         dias: r.schedule_days ?? null,
         ejercicios: ex.filter((e) => e.routine_id === r.id).map((e) => ({

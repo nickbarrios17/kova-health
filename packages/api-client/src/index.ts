@@ -39,6 +39,7 @@ import { withRetry, type RetryOptions } from './retry.js';
 import { createAdmin } from './admin.js';
 import { createFeedback } from './feedback.js';
 import { createCycling } from './cycling.js';
+import { createConnector } from './connector.js';
 import { createFood } from './food.js';
 import { createPeople } from './people.js';
 import { createTracking } from './tracking.js';
@@ -427,6 +428,7 @@ export function createKovaClient(opts: KovaClientOptions) {
     food,
     admin,
     people,
+    connector: createConnector({ sb, call }),
     sync,
     account,
     entitlements: { has: (code: string) => rpc<boolean>('has_entitlement', { p_code: code }) },
@@ -435,4 +437,5 @@ export function createKovaClient(opts: KovaClientOptions) {
   };
 }
 
+export type { ConnectorChange } from './connector.js';
 export type KovaClient = ReturnType<typeof createKovaClient>;

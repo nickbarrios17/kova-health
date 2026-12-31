@@ -1,4 +1,5 @@
 /** "Sesión en vivo" + "Resumen de sesión" from the prototype, persisted and offline-capable. */
+import { SessionNote } from '../SessionNote';
 import { animationFor, clock, dayMonth, dur, formatWeight, fromDisplayWeight, nf, toDisplayWeight, KovaError, type WeightUnit } from '@kova/domain';
 import { CaretDown, Check, CheckCircle, Info, Pause, Play, Plus, Trophy } from 'phosphor-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -336,6 +337,7 @@ export function SessionSummary({ summary, onDone }: { summary: Summary; onDone: 
           </Row>
         ))}
       </Card>
+      <SessionNote sessionId={summary.sessionId} />
       <WorkoutCoachCard summary={summary} />
       <Notice text="Sin reloj conectado no estimamos calorías: preferimos no mostrar un número inventado." />
       <Button large label="Listo" icon={CheckCircle} onPress={onDone} />

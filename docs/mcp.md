@@ -1,8 +1,8 @@
-# Conector MCP (solo lectura)
+# Conector MCP (Claude como entrenador)
 
-Permite que Claude consulte los datos de Kova de una cuenta habilitada. Edge Function `mcp`.
+Permite que Claude consulte los datos de Kova de una cuenta habilitada y, si la persona lo prende, los corrija. Edge Function `mcp`.
 
-- **Solo lectura**, con el token del usuario y RLS. Nunca `service_role`.
+- **Lee** con el token del usuario y RLS. **Edita** solo por las funciones `connector_*` y con el permiso prendido. Nunca `service_role`.
 - **Solo entran** los ids del secreto `MCP_ALLOWED_USER_IDS` (separados por coma). Si está vacío, no entra nadie.
 - No se loguean datos de salud ni tokens. Lo que falta sale como `null`.
 
@@ -17,6 +17,21 @@ Permite que Claude consulte los datos de Kova de una cuenta habilitada. Edge Fun
 | `tendencia_corporal` | desde (máx. 366 días atrás) | `body_measurements` (peso, cintura, cuello, % grasa) |
 | `rutinas` | — | `routines`, `routine_exercises` |
 | `preferencias` | — | `food_preferences` |
+| `comidas` | desde, hasta (máx. 93 días) | `meals` + `meal_items`, con id y fuente del número |
+| `comentarios` | desde, hasta (máx. 93 días) | notas de entrenos, ejercicios, rutinas, comidas y objetivos, y los reportes propios |
+| `buscar_ejercicio` | texto y/o músculo | `exercises` (catálogo y propios) |
+| `cambios` | — | `connector_changes` |
+
+Las que escriben (todas piden un motivo, salvo deshacer):
+
+| Herramienta | Qué hace | Función de la base |
+| --- | --- | --- |
+| `corregir_comida`, `agregar_comida`, `quitar_comida` | Calorías, macros, cantidad o nombre de un alimento | `connector_edit_meal_item`, `connector_add_meal_item`, `connector_remove_meal_item` |
+| `cambiar_ejercicio`, `guardar_rutina` | Reemplaza un ejercicio, rehace o crea una rutina | `connector_save_routine` |
+| `corregir_serie` | Peso, repeticiones, segundos o RPE | `connector_edit_set` |
+| `deshacer_cambio` | Vuelve atrás un cambio | `connector_undo` |
+
+No toca: la meta diaria, el peso, los hábitos, las metas del año, el plan de comidas ni la cuenta.
 
 Las fechas son locales, en la zona de `user_preferences.time_zone` (o Buenos Aires si no hay).
 
@@ -63,14 +78,26 @@ Claude se conecta con el servidor OAuth 2.1 de Supabase Auth (beta):
 - En local, `config.toml` activa `[auth.oauth_server]`. En los proyectos se activa desde el panel: nunca `supabase config push`.
 - El test de integración recorre el flujo completo: registra un cliente, aprueba, cambia el código y usa el token.
 
-## Solo lectura para aplicaciones conectadas (etapa 4)
+## Permiso de edición
+
+- `connector_settings.can_edit` arranca apagado y se prende en la app (Ajustes → Claude como entrenador). El conector no
+  lo puede cambiar: sus políticas también tienen `oauth_no_*`.
+- Las tablas siguen cerradas para los tokens OAuth. Cada función `connector_*` arranca con
+  `private.assert_connector_edit()`, filtra por dueño y anota en `connector_changes` el antes, el después y el motivo.
+- Deshacer compara cómo está ahora con el «después» guardado: si alguien lo volvió a tocar, no pisa nada.
+- Tope: 300 cambios por día.
+- Las `instructions` del servidor le piden a Claude que avise qué va a cambiar y espere el sí. Eso es una guía, no un
+  control: los controles son el permiso, el registro y deshacer.
+
+## Aplicaciones conectadas: tablas cerradas (etapa 4)
 
 El token que recibe Claude es del usuario, así que por fuera de la función podría usar la API directo.
 Los tokens OAuth traen el claim `client_id`; con eso se bloquea:
 
 - **Tablas:** cada tabla de `public` tiene políticas RLS `RESTRICTIVE` (`oauth_no_insert`, `oauth_no_update`,
   `oauth_no_delete`) que niegan escribir cuando `private.is_oauth()`. La app (sin `client_id`) no cambia.
-- **Funciones `security definer` que escriben** (se saltean RLS): arrancan con `private.assert_not_oauth()`.
+- **Funciones `security definer` que escriben** (se saltean RLS): arrancan con `private.assert_not_oauth()`
+  (las del entrenador, con `private.assert_connector_edit()`).
 - **Storage:** no tiene políticas para usuarios; nadie escribe con un token de usuario.
 - **Edge Functions que escriben** (`delete-account`, `food-ai`, `food-barcode`): responden 403 a tokens con `client_id`.
   `bike-route` solo lee.

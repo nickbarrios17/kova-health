@@ -21,8 +21,8 @@ select is((
   where p.prosecdef and n.nspname in ('public', 'private')
     and has_function_privilege('authenticated', p.oid, 'EXECUTE')
     and p.prosrc ~* '\m(insert|update|delete)\M'
-    and p.prosrc !~ 'private\.assert_not_oauth\(\)'
-), 0::bigint, 'toda función security definer que escribe rechaza tokens OAuth');
+    and p.prosrc !~ 'private\.assert_(not_oauth|connector_edit)\(\)'
+), 0::bigint, 'toda función security definer que escribe rechaza tokens OAuth o pide el permiso de edición');
 
 select is((
   select count(*) from pg_policies where schemaname = 'storage' and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')

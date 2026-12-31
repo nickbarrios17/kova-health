@@ -1,6 +1,6 @@
 /** Ajustes: Health Connect, app version and account (moved out of Progreso, which is only progress). */
 import { KovaError, localDate } from '@kova/domain';
-import { ArrowLeft, Bug, CaretRight, Desktop, DownloadSimple, SignOut, Sparkle, Target, Trash, UsersThree } from 'phosphor-react-native';
+import { ArrowLeft, Bug, CaretRight, ChatCircleText, Desktop, DownloadSimple, SignOut, Sparkle, Target, Trash, UsersThree } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useBack } from '../back';
@@ -12,6 +12,8 @@ import { useSession } from '../session';
 import { c } from '../theme';
 import { Button, Card, Confirm, Notice, Row, Seg, T } from '../ui';
 import { openDesktop } from '../webLayout';
+import { useAsync } from '../useAsync';
+import { Entrenador } from './Entrenador';
 import { HealthCard } from './HealthCard';
 import { Onboarding } from './Onboarding';
 import { Personas } from './Personas';
@@ -24,9 +26,12 @@ export function Ajustes({ onClose }: { onClose: () => void }) {
   const [report, setReport] = useState(false);
   useReportTarget('ajustes');
   const [people, setPeople] = useState(false);
+  const [trainer, setTrainer] = useState(false);
+  // Solo para quien conectó Claude (o alguna vez lo usó): al resto no le dice nada.
+  const connected = useAsync(async () => (await kova.connector.connected().catch(() => false)) || (await kova.connector.changes(1)).length > 0, []).data ?? false;
   const [news, setNews] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useBack(!recalc && !people, onClose);
+  useBack(!recalc && !people && !trainer, onClose);
   useBack(recalc, () => setRecalc(false));
 
   const [exporting, setExporting] = useState(false);
@@ -53,6 +58,7 @@ export function Ajustes({ onClose }: { onClose: () => void }) {
 
   if (recalc) return <Onboarding onCancel={() => setRecalc(false)} />;
   if (people) return <Personas onClose={() => setPeople(false)} />;
+  if (trainer) return <Entrenador onClose={() => setTrainer(false)} />;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" disableScrollViewPanResponder contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}>
       <Row style={{ gap: 4 }}>
@@ -83,6 +89,17 @@ export function Ajustes({ onClose }: { onClose: () => void }) {
         </View>
         <CaretRight size={16} color={c.n500} />
       </Pressable>
+      {connected ? (
+        <Pressable onPress={() => setTrainer(true)} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, backgroundColor: c.surface }}>
+          <ChatCircleText size={20} color={c.a300} />
+          <View style={{ flex: 1 }}>
+            <T size={15} w="medium">Claude como entrenador</T>
+            <T size={12} color={c.n400}>Qué puede editar y los cambios que hizo</T>
+          </View>
+          <CaretRight size={16} color={c.n500} />
+        </Pressable>
+      ) : null}
       <Pressable onPress={() => setNews(true)} accessibilityRole="button"
         style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 14, backgroundColor: c.surface }}>
         <Sparkle size={20} color={c.a300} />
