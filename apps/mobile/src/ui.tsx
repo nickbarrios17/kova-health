@@ -208,6 +208,18 @@ export function Seg<V extends string>({ options, value, onChange, label, stretch
   );
 }
 
+export function SwitchRow({ name, text, on, disabled, onPress }: { name: string; text: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable disabled={disabled} onPress={onPress} accessibilityRole="switch" accessibilityState={{ checked: on, disabled: !!disabled }} accessibilityLabel={name + '. ' + text}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
+      <View style={{ flex: 1 }}><T size={15} w="medium">{name}</T><T size={13} color={c.n400}>{text}</T></View>
+      <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? c.accent : c.chartEmpty, alignItems: on ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: on ? c.bg : c.n400 }} />
+      </View>
+    </Pressable>
+  );
+}
+
 export function Row({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>{children}</View>;
 }
@@ -300,20 +312,6 @@ export function ReadinessRing({ size = 64 }: { size?: number }) {
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
         <T size={Math.round(size * 0.3)} w="semibold" color={c.n500}>—</T>
       </View>
-    </View>
-  );
-}
-
-/** Seven-day mini bars: today in accent (or its state colour), others chart-muted, no data a 2 dp mark. */
-export function MiniBars({ values, todayColor = c.accent, label }: { values: Array<number | null>; todayColor?: string; label: string }) {
-  const max = Math.max(...values.map((v) => v ?? 0), 0);
-  return (
-    <View accessible accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 30 }}>
-      {values.map((v, i) => {
-        const today = i === values.length - 1;
-        const h = v == null || max === 0 ? 2 : Math.max(4, Math.round((v / max) * 30));
-        return <View key={i} style={{ width: 8, height: h, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: v == null ? c.raised : today ? todayColor : c.chartMuted }} />;
-      })}
     </View>
   );
 }

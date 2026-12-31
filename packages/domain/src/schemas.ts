@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { isValidTimeZone } from './time.js';
 
-const uuid = z.string().uuid();
+const uuid = z.guid();
 const isoTs = z.string().datetime({ offset: true });
 const kg = z.number().min(0).max(1000);
 const text = (max: number) => z.string().max(max);
@@ -402,7 +402,7 @@ export const HealthObservationSchema = z
     value: z.number(),
     start_at: isoTs,
     end_at: isoTs.nullish(),
-    details: z.record(z.unknown()).default({}),
+    details: z.record(z.string(), z.unknown()).default({}),
     ...provenance,
   })
   .refine((o) => {

@@ -4,10 +4,17 @@ import * as ImagePicker from 'expo-image-picker';
 
 const MAX = 1600;
 
-export async function elegirFoto(_fromCamera: boolean): Promise<ArrayBuffer | null> {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false });
-  const uri = res.canceled ? null : res.assets[0]?.uri;
-  if (!uri) return null;
+export interface FotoElegida { jpeg: ArrayBuffer; uri: string }
+
+export async function elegirFotos(_fromCamera: boolean): Promise<FotoElegida[]> {
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, allowsMultipleSelection: true });
+  const out: FotoElegida[] = [];
+  // De a una: varias fotos grandes abiertas a la vez pueden agotar la memoria del celular.
+  for (const a of res.assets ?? []) out.push({ jpeg: await achicar(a.uri), uri: a.uri });
+  return out;
+}
+
+async function achicar(uri: string): Promise<ArrayBuffer> {
   const img = new window.Image();
   img.src = uri;
   try {
