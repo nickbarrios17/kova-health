@@ -45,8 +45,9 @@ jobs:
       - name: Apply migrations + seed
         run: supabase db reset
 
+      # Solo lo nuestro: extensions trae funciones de Supabase que no controlamos.
       - name: Database lint
-        run: supabase db lint --level warning --fail-on error
+        run: supabase db lint --schema public,private --level warning --fail-on error
 
       - name: pgTAP (schema, RLS, business rules)
         run: supabase test db
