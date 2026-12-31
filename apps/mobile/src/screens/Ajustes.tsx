@@ -1,10 +1,11 @@
 /** Ajustes: Health Connect, app version and account (moved out of Progreso, which is only progress). */
-import { KovaError } from '@kova/domain';
-import { ArrowLeft, Bug, CaretRight, Desktop, SignOut, Sparkle, Target, Trash, UsersThree } from 'phosphor-react-native';
+import { KovaError, localDate } from '@kova/domain';
+import { ArrowLeft, Bug, CaretRight, Desktop, DownloadSimple, SignOut, Sparkle, Target, Trash, UsersThree } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useBack } from '../back';
 import { kova } from '../client';
+import { guardarArchivo } from '../guardarArchivo';
 import { NewsSheet, newsDays } from '../NewsSheet';
 import { ReportSheet } from '../ReportSheet';
 import { useSession } from '../session';
@@ -27,6 +28,22 @@ export function Ajustes({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   useBack(!recalc && !people, onClose);
   useBack(recalc, () => setRecalc(false));
+
+  const [exporting, setExporting] = useState(false);
+  const [exported, setExported] = useState(false);
+  const exportData = async () => {
+    setExporting(true);
+    setError(null);
+    setExported(false);
+    try {
+      const data = await kova.account.export();
+      setExported(await guardarArchivo('kova-health-' + localDate(new Date(), prefs!.time_zone) + '.json', JSON.stringify(data, null, 2), 'application/json'));
+    } catch (e) {
+      setError(e instanceof KovaError ? e.message : 'No se pudo guardar el archivo. Probá con otra carpeta.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const deleteAccount = () => {
@@ -82,6 +99,8 @@ export function Ajustes({ onClose }: { onClose: () => void }) {
       <Card>
         <T size={16} w="medium">Cuenta</T>
         <Button variant="secondary" label="Recalcular mi meta diaria" icon={Target} onPress={() => setRecalc(true)} />
+        <Button variant="secondary" label="Descargar mis datos" icon={DownloadSimple} busy={exporting} onPress={exportData} />
+        {exported ? <Notice text="Listo: guardamos una copia de todos tus datos en un archivo JSON." /> : null}
         <Button variant="secondary" label="Cerrar sesión" icon={SignOut} onPress={() => kova.auth.signOut()} />
         {Platform.OS === 'web' ? <Button variant="secondary" label="Ver la versión de escritorio" icon={Desktop} onPress={openDesktop} /> : null}
         <View style={{ alignSelf: 'flex-start' }}><Button variant="ghost" label="Borrar mi cuenta y mis datos" icon={Trash} onPress={() => setConfirmDelete(true)} /></View>

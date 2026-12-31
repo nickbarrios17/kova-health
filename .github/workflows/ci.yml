@@ -59,7 +59,7 @@ jobs:
       - name: Integration tests (api-client against local stack)
         run: |
           eval "$(supabase status -o env | sed 's/^/export /')"
-          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run test:integration
+          SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$PUBLISHABLE_KEY" SUPABASE_SERVICE_ROLE_KEY="$SECRET_KEY" npm run test:integration
 
       - if: failure()
         run: cat functions.log || true

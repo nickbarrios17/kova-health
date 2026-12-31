@@ -80,7 +80,10 @@ Los tokens OAuth traen el claim `client_id`; con eso se bloquea:
 **Revocar:** el usuario revoca con `supabase.auth.oauth.revokeGrant({ clientId })` (o el admin borra el cliente).
 Borra las sesiones de ese cliente: el token deja de servir en el conector (401) y el refresh falla.
 
-**Riesgo pendiente: la API de Auth.** Con un token OAuth, `PUT /auth/v1/user` acepta cambiar la contraseña, el
-teléfono y los metadatos, y `POST /auth/v1/logout?scope=global` cierra todas las sesiones. El cambio de correo pide
-confirmación en los dos correos (`double_confirm_changes`). Eso no pasa por la base, así que RLS no lo cubre, y
+**La API de Auth.** El token también sirve para `PUT /auth/v1/user`, que no pasa por la base. Con **«Require current
+password»** prendido (`require_current_password`, en `config.toml` para local) cambiar la contraseña exige la actual, que
+el conector no conoce; un enlace de recuperación no la pide. El test de integración lo prueba con un token OAuth real.
+En los proyectos se prende a mano: Authentication → Sign In / Providers → Email. El cambio de correo pide confirmación en
+los dos correos (`double_confirm_changes`). Lo que queda: cambiar el teléfono o los metadatos (la app no los usa) y
+`POST /auth/v1/logout?scope=global`, que cierra las sesiones. Eso no pasa por la base, así que RLS no lo cubre, y
 Supabase no tiene un hook previo a actualizar el usuario. El conector nunca llama a esa API; el token lo guarda Claude.

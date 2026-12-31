@@ -127,6 +127,14 @@ const SYNONYMS: Array<[RegExp, string]> = [
   [/\bjump rope\b|\bsoga\b|\bcomba\b/, 'saltar la soga'],
 ];
 
+/** Names by joint action («extensión de codo») → the muscle names the catalog uses. */
+const BY_JOINT: Array<[RegExp, string]> = [
+  [/\bextension(es)? de codos?\b/, 'extension de triceps'],
+  [/\bflexion(es)? de codos?\b/, 'curl de biceps'],
+  [/\bextension(es)? de rodillas?\b/, 'extension de cuadriceps'],
+  [/\bflexion(es)? de rodillas?\b/, 'curl femoral'],
+];
+
 const STOP = new Set(['de', 'del', 'con', 'en', 'la', 'el', 'los', 'las', 'a', 'al', 'y', 'o', 'para', 'the', 'with', 'on']);
 // Words, without stop words and with a crude plural strip ("mancuernas" = "mancuerna").
 const tokens = (s: string) =>
@@ -137,7 +145,7 @@ const tokens = (s: string) =>
  * Exact name first, then the closest by shared words (it must clearly win), then common synonyms.
  */
 export function findCatalogMatch<T extends { name: string; short_name?: string | null }>(raw: string, catalog: T[]): T | null {
-  const n = normalize(raw).replace(/\s+/g, ' ').trim();
+  let n = normalize(raw).replace(/\s+/g, ' ').trim();
   if (!n) return null;
   const byName = new Map<string, T>();
   for (const e of catalog) {
@@ -146,6 +154,9 @@ export function findCatalogMatch<T extends { name: string; short_name?: string |
   }
   const exact = byName.get(n);
   if (exact) return exact;
+  for (const [re, name] of BY_JOINT) n = n.replace(re, name);
+  const renamed = byName.get(n);
+  if (renamed) return renamed;
 
   const want = tokens(n);
   let best: T | null = null, bestScore = 0, second = 0;

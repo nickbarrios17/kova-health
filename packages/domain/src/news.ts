@@ -20,6 +20,13 @@ export interface NewsDay {
 
 export const NEWS: NewsDay[] = [
   {
+    date: '2026-12-31',
+    items: [
+      { title: 'Descargá tus datos', body: 'En Ajustes → Cuenta → Descargar mis datos guardás un archivo con todo lo que cargaste en Kova: entrenos, comidas, planes, listas, hábitos, medidas y metas.', preview: true },
+      { title: 'Modelo 3D en más ejercicios propios', body: 'Los ejercicios que creaste con nombres como «Extensión de codo en polea» o «Flexión de rodilla» ahora encuentran su modelo 3D y sus instrucciones.', preview: true },
+    ],
+  },
+  {
     date: '2026-12-28',
     items: [
       { title: 'Recordatorios de tus metas', body: 'En Progreso → Metas 2027 → Recordatorios elegís cuáles querés y a qué hora: el diario, el de racha en riesgo, el de la semana de revancha y el resumen del domingo. Llega uno por día como mucho, y podés marcar la meta desde el aviso sin abrir la app.' },

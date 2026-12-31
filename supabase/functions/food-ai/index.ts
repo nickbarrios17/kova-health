@@ -3,6 +3,7 @@
 // not, the estimate travels as a range and is saved as 'estimated' only after the person confirms it.
 // The key lives only here (secret GEMINI_API_KEY). Each person has a daily cap of AI calls.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { publicKey, secretKey } from '../_shared/keys.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -516,8 +517,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return fail(405, 'INVALID_INPUT', 'POST only');
   const authorization = req.headers.get('Authorization') ?? '';
-  const url = Deno.env.get('SUPABASE_URL')!, anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const url = Deno.env.get('SUPABASE_URL')!, anonKey = publicKey();
+  const serviceKey = secretKey();
   const sb = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: who } = await sb.auth.getUser();
   if (!who?.user) return fail(401, 'UNAUTHENTICATED', 'sign in');

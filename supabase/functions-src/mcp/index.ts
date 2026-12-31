@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { createKovaClient } from '@kova/api-client';
 import { McpServer, createMcpHandler } from 'npm:@modelcontextprotocol/server@2.6.0';
 import { z } from 'npm:zod@4.3.6';
+import { publicKey } from '../../functions/_shared/keys.ts';
 import { addDays, createTools, ErrorDeEntrada, MAX_DIAS } from './tools.ts';
 
 const Fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha AAAA-MM-DD');
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
   if (!token) return json(401, { error: 'Falta el token.' }, challenge());
 
   const url = Deno.env.get('SUPABASE_URL')!;
-  const anon = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const anon = publicKey();
   const sb = createClient(url, anon, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
