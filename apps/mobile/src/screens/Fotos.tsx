@@ -2,15 +2,17 @@
 import { dayMonth, KovaError, localDate, newId } from '@kova/domain';
 import type { ProgressPhoto } from '@kova/api-client';
 import { ArrowLeft, Camera, Image as ImageIcon, LockSimple, Trash } from 'phosphor-react-native';
-import { useState } from 'react';
-import { Image, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Image, Linking, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useBack } from '../back';
 import { kova } from '../client';
+import { allowed } from '../avisos';
+import { photoReminderOn, refreshPhotoReminder, setPhotoReminder } from '../fotosAviso';
 import { elegirFotos, type FotoElegida } from '../fotoProgreso';
 import { useReportTarget } from '../report';
 import { useSession } from '../session';
 import { c, rad } from '../theme';
-import { Button, Chip, Confirm, Empty, ErrorNote, Loading, Notice, Row, Seg, T } from '../ui';
+import { Button, Card, Chip, Confirm, Empty, ErrorNote, Loading, Notice, Row, Seg, SwitchRow, T } from '../ui';
 import { useAsync } from '../useAsync';
 
 type Pose = ProgressPhoto['pose'];
@@ -46,6 +48,11 @@ export function Fotos({ onClose }: { onClose: () => void }) {
       setBusy(null);
     }
   };
+  const changed = () => {
+    setPicked({});
+    q.reload();
+    refreshPhotoReminder(prefs!.time_zone, prefs!.weight_unit).catch(() => undefined);
+  };
   const add = (fromCamera: boolean) => act(fromCamera ? 'camera' : 'gallery', async () => {
     const fotos = await elegirFotos(fromCamera);
     if (!fotos.length) return;
@@ -64,15 +71,13 @@ export function Fotos({ onClose }: { onClose: () => void }) {
         setBatch((b) => b.filter((x) => x.id !== id));
       }
     } finally {
-      setPicked({});
-      q.reload();
+      changed();
     }
   };
   const remove = (p: ProgressPhoto) => act('remove', async () => {
     setRemoving(null);
     await kova.photos.remove(p.id);
-    setPicked({});
-    q.reload();
+    changed();
   });
 
   const list = (q.data ?? []).filter((p) => p.pose === pose);
@@ -160,10 +165,46 @@ export function Fotos({ onClose }: { onClose: () => void }) {
           </View>
         </>
       )}
+      {Platform.OS === 'android' && q.data?.length ? <Aviso /> : null}
       <Confirm visible={removing != null} title="¿Borrar esta foto?" destructive confirmLabel="Borrar"
         message={removing ? 'La del ' + when(removing.taken_on) + '. No se puede recuperar.' : ''}
         onConfirm={() => removing && remove(removing)} onCancel={() => setRemoving(null)} />
     </ScrollView>
+  );
+}
+
+/** Prender el recordatorio. El permiso se pide recién ahí. */
+function Aviso() {
+  const { prefs } = useSession();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [ok, setOk] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    Promise.all([photoReminderOn(), allowed()]).then(([o, a]) => { setOn(o); setOk(a); }).catch(() => setOn(false));
+  }, []);
+  useEffect(() => {
+    load();
+    // Al volver de los ajustes del teléfono.
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && load());
+    return () => sub.remove();
+  }, [load]);
+  const toggle = async () => {
+    const next = !on;
+    setFailed(false);
+    setOn(next);
+    try { setOk(await setPhotoReminder(next, prefs!.time_zone, prefs!.weight_unit)); } catch { setFailed(true); load(); }
+  };
+  return (
+    <Card style={{ gap: 4 }}>
+      <SwitchRow name="Recordarme sacar otra" text="A las 4 semanas de la última, con lo que cambió tu peso, grasa y músculo. Se puede leer con el teléfono bloqueado." on={!!on} disabled={on == null} onPress={toggle} />
+      {failed ? <Notice tone="warn" text="No pudimos programarlo ahora. Kova Health lo intenta de nuevo la próxima vez que la abras." /> : null}
+      {on && !ok ? (
+        <>
+          <Notice tone="warn" text="Tu teléfono tiene bloqueadas las notificaciones de Kova Health. Hasta que las permitas, no van a llegar." />
+          <Button variant="secondary" label="Abrir los ajustes del teléfono" onPress={() => { Linking.openSettings().catch(() => undefined); }} />
+        </>
+      ) : null}
+    </Card>
   );
 }
 

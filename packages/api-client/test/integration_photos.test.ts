@@ -44,6 +44,13 @@ describe.skipIf(!URL || !ANON || !SECRET)('Fotos de progreso (pila local)', () =
       await expect(a.photos.add({ id: newId(), taken_on: '2026-12-31', pose: 'side', jpeg: new ArrayBuffer(11 * 1024 * 1024) })).rejects.toBeTruthy();
       expect(await a.photos.list()).toHaveLength(2);
 
+      // El recordatorio ve la última foto y solo las mediciones propias.
+      const m = (local_date: string, value: number) => ({ id: newId(), metric: 'weight_kg' as const, value, measured_at: `${local_date}T12:00:00Z`, time_zone: 'UTC', source: 'manual' as const });
+      await a.body.record([m('2026-12-31', 80)]);
+      const r = await a.photos.reminderData('2026-12-31');
+      expect(r).toMatchObject({ lastPhoto: '2026-12-31', rows: [{ metric: 'weight_kg', local_date: '2026-12-31', value: 80 }] });
+      expect(await b.photos.reminderData('2026-12-31')).toMatchObject({ lastPhoto: null, rows: [] });
+
       // El perfil derecho va aparte del izquierdo.
       const der = newId();
       await a.photos.add({ id: der, taken_on: '2026-12-30', pose: 'side_right', jpeg: jpeg() });

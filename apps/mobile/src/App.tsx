@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, Platform, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { onOpenReminder } from './avisos';
+import { onOpenPhotoReminder, refreshPhotoReminder } from './fotosAviso';
 import { checkApkUpdate, type ApkRelease } from './appUpdate';
 import { useBack } from './back';
 import { inviteCode } from '@kova/api-client';
@@ -56,16 +57,18 @@ function Shell() {
   const [laterVersion, setLaterVersion] = useState<number | null>(null);
   // An invite link (kovahealth://invitar/K7MQ2X) opens «Coach y amigos» with the code filled in.
   const [invite, setInvite] = useState<string | null>(null);
-  // Un aviso o un widget de metas abre Progreso → Metas.
-  const [metas, setMetas] = useState(0);
+  // Un aviso o un widget de metas abre Progreso → Metas; el de fotos, Fotos de progreso.
+  const [jump, setJump] = useState<{ n: number; to: 'datos' | 'metas' | 'fotos' }>({ n: 0, to: 'datos' });
   useEffect(() => {
-    const openMetas = () => { setMetas((n) => n + 1); setTab('progreso'); setShowLive(false); };
+    const open = (to: 'metas' | 'fotos') => () => { setJump((j) => ({ n: j.n + 1, to })); setTab('progreso'); setShowLive(false); };
+    const openMetas = open('metas');
     const offLink = onLink((url) => {
       if (/invitar/i.test(url)) setInvite(inviteCode(url));
       else if (/^kovahealth(prueba)?:\/\/metas/i.test(url)) openMetas();
     });
     const offReminder = onOpenReminder(openMetas);
-    return () => { offLink(); offReminder(); };
+    const offPhotos = onOpenPhotoReminder(open('fotos'));
+    return () => { offLink(); offReminder(); offPhotos(); };
   }, []);
 
   // A new APK (native changes) is offered when the app opens and when it comes back to the
@@ -90,6 +93,7 @@ function Shell() {
     if (status !== 'signedIn') return;
     loadLive().then(setLive);
     const autoSync = () => {
+      if (prefs) refreshPhotoReminder(prefs.time_zone, prefs.weight_unit).catch(() => undefined);
       outbox.flush().catch(() => undefined);
       // Background-safe: only if Health Connect is already connected; failures are silent here.
       hc.grantedCount().then(async (n) => { if (n > 0 && prefs) await hc.sync(prefs.time_zone, deviceId, 7); }).catch(() => undefined);
@@ -153,7 +157,7 @@ function Shell() {
         {tab === 'hoy' ? <Hoy live={live} onOpenLive={() => setShowLive(true)} onStart={start} onCreateRoutine={() => setTab('entrenar')} />
           : tab === 'entrenar' ? <Entrenar hasLive={!!live} onStart={start} />
           : tab === 'comida' ? <Comida />
-          : <Progreso key={metas} start={metas ? 'metas' : 'datos'} />}
+          : <Progreso key={jump.n} start={jump.to} />}
       </View>
       {live && !typing ? <LiveBar live={live} onOpen={() => setShowLive(true)} /> : null}
       <SessionConflict live={live} onDropLocal={() => { saveLive(null).catch(() => undefined); setLive(null); }} />
@@ -161,7 +165,7 @@ function Shell() {
         {TABS.map(([k, label, Ic]) => {
           const on = tab === k;
           return (
-            <Pressable key={k} onPress={() => { setTab(k); if (k !== tab) setMetas(0); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
+            <Pressable key={k} onPress={() => { setTab(k); if (k !== tab) setJump({ n: 0, to: 'datos' }); }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}
               style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48 }}>
               <View style={{ width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.track : 'transparent' }}>
                 <Ic size={22} color={on ? c.text : c.n400} weight={on ? 'fill' : 'regular'} />

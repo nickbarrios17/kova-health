@@ -7,7 +7,7 @@ import { allowed, loadReminders, saveReminders } from '../avisos';
 import { useBack } from '../back';
 import { kova } from '../client';
 import { c } from '../theme';
-import { Button, Card, ErrorNote, IconButton, Notice, Row, T } from '../ui';
+import { Button, Card, ErrorNote, IconButton, Notice, Row, SwitchRow, T } from '../ui';
 import { pinWidget, type WidgetName } from '../widgets';
 
 const KINDS: Array<[Exclude<keyof ReminderPrefs, 'hour'>, string, string]> = [
@@ -109,15 +109,7 @@ export function Recordatorios({ onClose }: { onClose: () => void }) {
       <Card style={{ gap: 4 }}>
         {KINDS.map(([k, name, text]) => {
           const on = !!prefs?.[k];
-          return (
-            <Pressable key={k} disabled={!prefs} onPress={() => save({ ...prefs!, [k]: !on }, !on)} accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={name + '. ' + text}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
-              <View style={{ flex: 1 }}><T size={15} w="medium">{name}</T><T size={13} color={c.n400}>{text}</T></View>
-              <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? c.accent : c.chartEmpty, alignItems: on ? 'flex-end' : 'flex-start' }}>
-                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: on ? c.bg : c.n400 }} />
-              </View>
-            </Pressable>
-          );
+          return <SwitchRow key={k} name={name} text={text} on={on} disabled={!prefs} onPress={() => save({ ...prefs!, [k]: !on }, !on)} />;
         })}
       </Card>
       {prefs && anyReminder(prefs) ? (
