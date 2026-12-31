@@ -138,7 +138,8 @@ export default function OAuthConsentPage() {
           <>
             <h1 style={{ fontSize: 22, margin: 0 }}>{state.d.clientName} quiere acceder a tu cuenta</h1>
             <p style={{ margin: 0, color: 'var(--kova-text-2)', fontSize: 14 }}>
-              Si aprobás, va a poder usar tus datos de Kova Health en tu nombre: entrenamientos, comidas, peso, hábitos y datos del reloj.
+              Si aprobás, va a poder usar tus datos de Kova Health en tu nombre: entrenamientos, comidas, peso, hábitos, comentarios y datos del reloj. Solo puede
+              leer, salvo que prendas la edición en la app: Ajustes → Claude como entrenador.
             </p>
 
             <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 14px', fontSize: 14 }}>

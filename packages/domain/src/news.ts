@@ -22,6 +22,8 @@ export const NEWS: NewsDay[] = [
   {
     date: '2026-12-31',
     items: [
+      { title: 'Comentá tus entrenos', body: 'Al terminar una sesión, o al tocarla en el Historial, podés anotar cómo te fue: si dormiste mal, si algo te molestó, si quedaste con resto.', preview: true },
+      { title: 'Claude como entrenador', body: 'Si conectaste Claude a tu cuenta, ahora puede leer tus comentarios y, si lo prendés en Ajustes → Claude como entrenador, corregir comidas y series y cambiar ejercicios de tus rutinas. Ves cada cambio con su motivo y lo deshacés con un toque.', preview: true },
       { title: 'Descargá tus datos', body: 'En Ajustes → Cuenta → Descargar mis datos guardás un archivo con todo lo que cargaste en Kova: entrenos, comidas, planes, listas, hábitos, medidas y metas.', preview: true },
       { title: 'Modelo 3D en más ejercicios propios', body: 'Los ejercicios que creaste con nombres como «Extensión de codo en polea» o «Flexión de rodilla» ahora encuentran su modelo 3D y sus instrucciones.', preview: true },
     ],
