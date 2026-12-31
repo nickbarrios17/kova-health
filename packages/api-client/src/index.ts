@@ -40,6 +40,7 @@ import { createAdmin } from './admin.js';
 import { createFeedback } from './feedback.js';
 import { createCycling } from './cycling.js';
 import { createConnector } from './connector.js';
+import { createPhotos } from './photos.js';
 import { createFood } from './food.js';
 import { createPeople } from './people.js';
 import { createTracking } from './tracking.js';
@@ -429,6 +430,7 @@ export function createKovaClient(opts: KovaClientOptions) {
     admin,
     people,
     connector: createConnector({ sb, call }),
+    photos: createPhotos({ sb, call, uid }),
     sync,
     account,
     entitlements: { has: (code: string) => rpc<boolean>('has_entitlement', { p_code: code }) },
@@ -437,5 +439,6 @@ export function createKovaClient(opts: KovaClientOptions) {
   };
 }
 
+export type { ProgressPhoto } from './photos.js';
 export type { ConnectorChange } from './connector.js';
 export type KovaClient = ReturnType<typeof createKovaClient>;

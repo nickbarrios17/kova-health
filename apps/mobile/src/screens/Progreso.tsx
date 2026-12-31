@@ -4,7 +4,7 @@
  * moved to the details (weight, mood, habits) and settings to Ajustes.
  */
 import { addDays, goalsYear, localDate, periodChange, series, stats, weekly, type MetricKey } from '@kova/domain';
-import { CaretRight, GearSix } from 'phosphor-react-native';
+import { CaretRight, GearSix, Images } from 'phosphor-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Spark } from '../charts';
@@ -14,6 +14,7 @@ import { c, rad } from '../theme';
 import { useAsync } from '../useAsync';
 import { Empty, ErrorNote, Loading, Row, Seg, T } from '../ui';
 import { Ajustes } from './Ajustes';
+import { Fotos } from './Fotos';
 import { MetasView } from './Metas';
 import { Metric, METRIC, metricFormat } from './Metric';
 import { useReportTarget } from '../report';
@@ -28,6 +29,7 @@ export function Progreso({ start = 'datos' }: { start?: 'datos' | 'metas' }) {
   const [view, setView] = useState<'datos' | 'metas'>(start);
   const [open, setOpen] = useState<MetricKey | null>(null);
   const [settings, setSettings] = useState(false);
+  const [photos, setPhotos] = useState(false);
   useReportTarget('progreso');
 
   const q = useAsync(async () => {
@@ -36,6 +38,7 @@ export function Progreso({ start = 'datos' }: { start?: 'datos' | 'metas' }) {
   }, [today]);
 
   if (settings) return <Ajustes onClose={() => setSettings(false)} />;
+  if (photos) return <Fotos onClose={() => setPhotos(false)} />;
   if (open) return <Metric metric={open} onClose={() => { setOpen(null); q.reload(); }} />;
   const header = (
     <>
@@ -79,6 +82,15 @@ export function Progreso({ start = 'datos' }: { start?: 'datos' | 'metas' }) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" disableScrollViewPanResponder contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }} refreshControl={<RefreshControl refreshing={q.loading} onRefresh={q.reload} tintColor={c.accent} />}>
       {header}
+      <Pressable onPress={() => setPhotos(true)} accessibilityRole="button"
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: rad.card, backgroundColor: c.surface }}>
+        <Images size={20} color={c.a300} />
+        <View style={{ flex: 1 }}>
+          <T size={15} w="medium">Fotos de progreso</T>
+          <T size={12} color={c.n400}>Privadas. Compará cómo venís.</T>
+        </View>
+        <CaretRight size={14} color={c.n500} />
+      </Pressable>
       <Seg options={[['30', 'Últimos 30 días'], ['90', 'Últimos 90 días']]} value={range} onChange={setRange} />
 
       {withData.length === 0 ? (

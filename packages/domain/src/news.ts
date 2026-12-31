@@ -22,6 +22,7 @@ export const NEWS: NewsDay[] = [
   {
     date: '2026-12-31',
     items: [
+      { title: 'Fotos de progreso', body: 'En Progreso → Fotos de progreso guardás fotos de frente, de perfil y de espalda, y comparás dos fechas lado a lado. Son privadas: solo las ves vos, ni tu coach, ni tus amigos, ni Claude.', preview: true },
       { title: 'Comentá tus entrenos', body: 'Al terminar una sesión, o al tocarla en el Historial, podés anotar cómo te fue: si dormiste mal, si algo te molestó, si quedaste con resto.', preview: true },
       { title: 'Claude como entrenador', body: 'Si conectaste Claude a tu cuenta, ahora puede leer tus comentarios y, si lo prendés en Ajustes → Claude como entrenador, corregir comidas y series y cambiar ejercicios de tus rutinas. Ves cada cambio con su motivo y lo deshacés con un toque.', preview: true },
       { title: 'Descargá tus datos', body: 'En Ajustes → Cuenta → Descargar mis datos guardás un archivo con todo lo que cargaste en Kova: entrenos, comidas, planes, listas, hábitos, medidas y metas.', preview: true },
