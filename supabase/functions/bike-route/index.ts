@@ -6,20 +6,13 @@
 // POST { action: 'loop',   start: [lng,lat], length_m, options?: 1-3 } → { routes: [RawRoute...], parks, zones }
 // Each route carries `safety` (meters through zones with many robberies or crashes, partidos, reports nearby).
 // POST { action: 'search', text, near?: [lng,lat] }                    → { places: [{ name, label, coord }] }
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { publicKey } from '../_shared/keys.ts';
+import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { handler, HttpError, readJson, requireUser, takeLimits } from '../_shared/http.ts';
+import { publicKey, secretKey } from '../_shared/keys.ts';
 
 const ORS = 'https://api.openrouteservice.org';
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-const bad = (message: string) => json(400, { code: 'INVALID_INPUT', message });
+const bad = (message: string) => new HttpError(400, 'INVALID_INPUT', message);
 
 type LngLat = [number, number];
 const isCoord = (c: unknown): c is LngLat =>
@@ -229,60 +222,55 @@ async function withSafety(sb: any, routes: any[]) {
   }
 }
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  if (req.method !== 'POST') return json(405, { code: 'METHOD_NOT_ALLOWED', message: 'Use POST' });
-
+Deno.serve(handler('bike-route', async (req, json) => {
   const authorization = req.headers.get('Authorization');
-  const url = Deno.env.get('SUPABASE_URL'), anonKey = publicKey();
-  if (!authorization || !url || !anonKey) return json(401, { code: 'UNAUTHENTICATED', message: 'Missing credentials' });
-  const sb = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
-  const { data: who } = await sb.auth.getUser();
-  if (!who?.user) return json(401, { code: 'UNAUTHENTICATED', message: 'Invalid session' });
+  const url = Deno.env.get('SUPABASE_URL'), serviceKey = secretKey();
+  if (!url || !serviceKey) throw new Error('missing configuration');
+  const sb = createClient(url, publicKey(), { global: { headers: { Authorization: authorization ?? '' } }, auth: { persistSession: false } });
+  const user = await requireUser(authorization, () => sb.auth.getUser());
+  const body = await readJson(req, 16 * 1024);
 
-  // deno-lint-ignore no-explicit-any
-  let body: any;
-  try { body = await req.json(); } catch { return bad('Body must be JSON'); }
+  // OpenRouteService's free quota is shared by everyone: searching happens while typing, routes cost more.
+  const search = body.action === 'search';
+  await takeLimits(createClient(url, serviceKey, { auth: { persistSession: false } }), req, user,
+    search ? [{ name: 'places', max: 60, seconds: 60 }, { name: 'places-day', max: 500, seconds: 86400 }]
+      : [{ name: 'routes', max: 15, seconds: 60 }, { name: 'routes-day', max: 200, seconds: 86400 }],
+    [{ name: 'bike', max: 180, seconds: 60 }], serviceKey);
 
-  try {
-    if (body.action === 'search') {
-      const text = String(body.text ?? '').trim().slice(0, 120);
-      if (text.length < 3) return bad('Escribí al menos 3 letras');
-      const qs = new URLSearchParams({ text, size: '6', 'boundary.country': 'AR', lang: 'es' });
-      if (isCoord(body.near)) { qs.set('focus.point.lon', String(body.near[0])); qs.set('focus.point.lat', String(body.near[1])); }
-      const r = await ors('/geocode/autocomplete?' + qs.toString(), { method: 'GET' });
-      if (!r.ok) return json(502, { code: 'UPSTREAM', message: 'No pudimos buscar ahora' });
-      // deno-lint-ignore no-explicit-any
-      const places = (r.body.features ?? []).map((f: any) => ({ name: f.properties?.name, label: f.properties?.label, coord: f.geometry?.coordinates }));
-      return json(200, { places });
-    }
-
-    const foot = body.sport === 'run' || body.sport === 'walk';
-    if (body.action === 'route') {
-      const points = body.points;
-      if (!Array.isArray(points) || points.length < 2 || points.length > 10 || !points.every(isCoord)) return bad('Entre 2 y 10 puntos');
-      const r = await directions(points.map((p: LngLat) => [p[0], p[1]]), undefined, foot);
-      if (!r.route) return json(r.error === 'NO_ROUTE' ? 404 : 502, { code: r.error, message: foot ? 'No encontramos un camino a pie entre esos puntos' : 'No encontramos una ruta en bici entre esos puntos' });
-      const [parks, safe] = await Promise.all([parksAround([r.route]), withSafety(sb, [r.route])]);
-      return json(200, { routes: safe.routes, parks, zones: safe.zones });
-    }
-
-    if (body.action === 'loop') {
-      const length = Number(body.length_m);
-      if (!isCoord(body.start) || !(length >= (foot ? 800 : 2000) && length <= (foot ? 50000 : 150000))) return bad(foot ? 'Largo entre 0,8 y 50 km' : 'Largo entre 2 y 150 km');
-      const n = Math.min(3, Math.max(1, Number(body.options) || 3));
-      const seed0 = Math.floor(Math.random() * 1000);
-      const results = await Promise.all(Array.from({ length: n }, (_, i) =>
-        directions([[body.start[0], body.start[1]]], { length, seed: seed0 + i * 37 }, foot)));
-      const routes = results.flatMap((r) => (r.route ? [r.route] : []));
-      if (!routes.length) return json(502, { code: 'UPSTREAM', message: 'No pudimos armar recorridos ahora' });
-      const [parks, safe] = await Promise.all([parksAround(routes), withSafety(sb, routes)]);
-      return json(200, { routes: safe.routes, parks, zones: safe.zones });
-    }
-
-    return bad('action must be route, loop or search');
-  } catch (e) {
-    console.error('bike-route', String(e));
-    return json(500, { code: 'INTERNAL', message: 'Algo salió mal' });
+  if (body.action === 'search') {
+    const text = String(body.text ?? '').trim().slice(0, 120);
+    if (text.length < 3) throw bad('Escribí al menos 3 letras');
+    const qs = new URLSearchParams({ text, size: '6', 'boundary.country': 'AR', lang: 'es' });
+    if (isCoord(body.near)) { qs.set('focus.point.lon', String(body.near[0])); qs.set('focus.point.lat', String(body.near[1])); }
+    const r = await ors('/geocode/autocomplete?' + qs.toString(), { method: 'GET' });
+    if (!r.ok) return json(502, { code: 'UPSTREAM', message: 'No pudimos buscar ahora' });
+    // deno-lint-ignore no-explicit-any
+    const places = (r.body.features ?? []).map((f: any) => ({ name: f.properties?.name, label: f.properties?.label, coord: f.geometry?.coordinates }));
+    return json(200, { places });
   }
-});
+
+  const foot = body.sport === 'run' || body.sport === 'walk';
+  if (body.action === 'route') {
+    const points = body.points;
+    if (!Array.isArray(points) || points.length < 2 || points.length > 10 || !points.every(isCoord)) throw bad('Entre 2 y 10 puntos');
+    const r = await directions(points.map((p: LngLat) => [p[0], p[1]]), undefined, foot);
+    if (!r.route) return json(r.error === 'NO_ROUTE' ? 404 : 502, { code: r.error, message: foot ? 'No encontramos un camino a pie entre esos puntos' : 'No encontramos una ruta en bici entre esos puntos' });
+    const [parks, safe] = await Promise.all([parksAround([r.route]), withSafety(sb, [r.route])]);
+    return json(200, { routes: safe.routes, parks, zones: safe.zones });
+  }
+
+  if (body.action === 'loop') {
+    const length = Number(body.length_m);
+    if (!isCoord(body.start) || !(length >= (foot ? 800 : 2000) && length <= (foot ? 50000 : 150000))) throw bad(foot ? 'Largo entre 0,8 y 50 km' : 'Largo entre 2 y 150 km');
+    const n = Math.min(3, Math.max(1, Number(body.options) || 3));
+    const seed0 = Math.floor(Math.random() * 1000);
+    const results = await Promise.all(Array.from({ length: n }, (_, i) =>
+      directions([[body.start[0], body.start[1]]], { length, seed: seed0 + i * 37 }, foot)));
+    const routes = results.flatMap((r) => (r.route ? [r.route] : []));
+    if (!routes.length) return json(502, { code: 'UPSTREAM', message: 'No pudimos armar recorridos ahora' });
+    const [parks, safe] = await Promise.all([parksAround(routes), withSafety(sb, routes)]);
+    return json(200, { routes: safe.routes, parks, zones: safe.zones });
+  }
+
+  throw bad('action must be route, loop or search');
+}));

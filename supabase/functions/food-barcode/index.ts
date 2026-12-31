@@ -1,16 +1,9 @@
 // Comidas, etapa 1 (docs/comidas.md): a product by its barcode, from Open Food Facts (ODbL).
 // Products are cached in public.off_products (also "not found", for a week) so the public API is not
 // hit for every scan. The app shows "© Open Food Facts contributors" wherever this data appears.
-import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { createClient } from 'npm:@supabase/supabase-js@2.118.0';
+import { handler, HttpError, readJson, requireUser, takeLimits } from '../_shared/http.ts';
 import { publicKey, secretKey } from '../_shared/keys.ts';
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 // Open Food Facts asks every app to identify itself with a name, a version and a contact.
 const USER_AGENT = Deno.env.get('OFF_USER_AGENT') ?? 'KovaHealth/1.0 (https://kova-health.vercel.app)';
@@ -49,34 +42,18 @@ function normalize(code: string, p: any) {
   };
 }
 
+Deno.serve(handler('food-barcode', async (req, json) => {
+  const authorization = req.headers.get('Authorization');
+  const url = Deno.env.get('SUPABASE_URL')!, serviceKey = secretKey();
+  const sb = createClient(url, publicKey(), { global: { headers: { Authorization: authorization ?? '' } }, auth: { persistSession: false } });
+  const user = await requireUser(authorization, () => sb.auth.getUser());
 
-// Las aplicaciones conectadas por OAuth (su token trae el claim client_id) son de solo lectura
-// (docs/mcp.md). Se mira después de getUser(), que ya validó el token con Supabase Auth.
-function isOAuthToken(authorization: string): boolean {
-  try {
-    const part = authorization.replace(/^Bearer\s+/i, '').split('.')[1] ?? '';
-    const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
-    const claims = JSON.parse(atob(b64));
-    return typeof claims.client_id === 'string' && claims.client_id !== '';
-  } catch {
-    return false;
-  }
-}
+  const code = String((await readJson(req, 1024)).code ?? '').replace(/\D/g, '');
+  if (!/^[0-9]{8,14}$/.test(code)) throw new HttpError(400, 'INVALID_INPUT', 'barcode');
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
-  const authorization = req.headers.get('Authorization') ?? '';
-  const url = Deno.env.get('SUPABASE_URL')!, anonKey = publicKey();
-  const sb = createClient(url, anonKey, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
-  const { data: who } = await sb.auth.getUser();
-  if (!who?.user) return json(401, { code: 'UNAUTHENTICATED', message: 'sign in' });
-  if (isOAuthToken(authorization)) return json(403, { code: 'FORBIDDEN', message: 'Las aplicaciones conectadas tienen acceso de solo lectura.' });
-
-  let code = '';
-  try { code = String((await req.json())?.code ?? '').replace(/\D/g, ''); } catch { /* empty */ }
-  if (!/^[0-9]{8,14}$/.test(code)) return json(400, { code: 'INVALID_INPUT', message: 'barcode' });
-
-  const admin = createClient(url, secretKey(), { auth: { persistSession: false } });
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
+  await takeLimits(admin, req, user, [{ name: 'barcode', max: 30, seconds: 60 }, { name: 'barcode-day', max: 500, seconds: 86400 }],
+    [{ name: 'barcode', max: 90, seconds: 60 }], serviceKey);
   const { data: cached } = await admin.from('off_products').select('*').eq('barcode', code).maybeSingle();
   if (cached) {
     const age = (Date.now() - Date.parse(cached.fetched_at)) / 86400_000;
@@ -98,4 +75,4 @@ Deno.serve(async (req) => {
   }
   await admin.from('off_products').upsert(product, { onConflict: 'barcode' });
   return json(200, { product: product.found ? product : null, cached: false });
-});
+}));

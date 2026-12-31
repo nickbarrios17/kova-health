@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.kovahealth.app",
+      "allowBackup": false,
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#161826",

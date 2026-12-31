@@ -1,5 +1,5 @@
 'use client';
-import { KovaError } from '@kova/domain';
+import { internalPath, KovaError } from '@kova/domain';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { KovaMark } from '@/components/KovaMark';
@@ -27,8 +27,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (status !== 'signedIn') return;
     // Only internal paths, never an external URL from the query string.
-    const next = new URLSearchParams(window.location.search).get('next');
-    router.replace(next && next.startsWith('/') && !next.startsWith('//') ? next : '/');
+    router.replace(internalPath(new URLSearchParams(window.location.search).get('next')));
   }, [status, router]);
 
   const submit = async (e: FormEvent) => {
