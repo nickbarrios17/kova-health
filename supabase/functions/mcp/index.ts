@@ -906,7 +906,7 @@ var SRI = {
   three: "sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R",
   pmtiles: "sha384-QfbOCebHNw8pQiPAOd2IFee2v2A5VYZxBk0+JGZ5H+3mfzVIp6zsQNkTsfGJot93"
 };
-var OVERTURE_BUILDINGS = "https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-10-21.0/buildings.pmtiles";
+var OVERTURE_BUILDINGS = "https://overturemaps-extras-us-west-2.s3.amazonaws.com/tiles/2026-12-16.0/buildings.pmtiles";
 var MAP_BG = "#f3f2ef";
 var ROAD_W = (minor, major) => [
   "interpolate",
@@ -993,8 +993,12 @@ var ROUTE_MAP_HTML = `<!doctype html><html><head><meta charset="utf-8">
   map.on('error', function(e){
     if (fellBack || !e || e.sourceId !== 'ov' || !map.getLayer('buildings-osm')) return;
     fellBack = true;
-    map.setLayoutProperty('buildings', 'visibility', 'none');
-    map.setLayoutProperty('buildings-osm', 'visibility', 'visible');
+    // The broken source has to go: while it is there the map never fires 'load', and nothing gets drawn.
+    setTimeout(function(){
+      map.removeLayer('buildings');
+      map.removeSource('ov');
+      map.setLayoutProperty('buildings-osm', 'visibility', 'visible');
+    }, 0);
   });
   if (!window.pmtiles) map.once('styledata', function(){ map.fire('error', { sourceId: 'ov' }); });
   map.on('click', function(e){
