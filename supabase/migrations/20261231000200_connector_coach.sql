@@ -180,6 +180,15 @@ begin
   return private.connector_log(uid, 'meal_item', p_item, 'Quitó ' || (b ->> 'name') || ' · ' || round((b ->> 'kcal')::numeric) || ' kcal', p_reason, b);
 end $$;
 
+-- «60 kg × 8 · RPE 8», para que el registro diga qué cambió.
+create function private.connector_set_text(s jsonb) returns text
+language sql immutable set search_path = '' as $$
+  select coalesce(nullif(concat_ws(' · ',
+    nullif(concat_ws(' × ', trim_scale((s ->> 'weight_kg')::numeric) || ' kg', s ->> 'reps'), ''),
+    (s ->> 'duration_s') || ' s', 'RPE ' || trim_scale((s ->> 'rpe')::numeric)), ''), 'sin datos')
+$$;
+revoke all on function private.connector_set_text(jsonb) from public, anon, authenticated;
+
 create function private.connector_edit_set(p_set uuid, p_patch jsonb, p_reason text) returns public.connector_changes
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -199,7 +208,7 @@ begin
   if not found then raise exception 'NOT_FOUND' using errcode = 'VD404'; end if;
   select e.name into ex from public.workout_sets s join public.workout_session_exercises x on x.id = s.session_exercise_id
     join public.exercises e on e.id = x.exercise_id where s.id = p_set;
-  return private.connector_log(uid, 'set', p_set, 'Corrigió una serie de ' || ex, p_reason, b);
+  return private.connector_log(uid, 'set', p_set, ex || ': ' || private.connector_set_text(b) || ' → ' || private.connector_set_text(private.connector_snapshot(uid, 'set', p_set)), p_reason, b);
 end $$;
 
 -- Crea (p_expected_version null) o reemplaza una rutina, con las mismas reglas que save_routine.
