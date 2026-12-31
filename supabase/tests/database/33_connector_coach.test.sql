@@ -1,7 +1,7 @@
 -- Conector como entrenador: solo con permiso, solo lo propio, con registro y deshacer.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(32);
 
 insert into auth.users (id, instance_id, aud, role, email) values
   ('33333333-3333-4333-8333-333333333330', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'cc-a@test.local'),
@@ -60,6 +60,7 @@ select is((select kcal from public.meal_items where deleted_at is null), 900.0, 
 -- Series.
 insert into ch select 'set', (public.connector_edit_set('33000000-0000-4000-8000-000000000004', '{"weight_kg": 60}')).id;
 select is((select row(weight_kg, reps)::text from public.workout_sets), '(60.00,8)', 'corrige el peso de una serie');
+select is((select title from public.connector_changes where id = (select id from ch where k = 'set')), 'Press de banca: 600 kg × 8 → 60 kg × 8', 'el registro dice qué cambió');
 select public.connector_undo((select id from ch where k = 'set'));
 select is((select weight_kg from public.workout_sets), 600.00, 'y lo deshace');
 
