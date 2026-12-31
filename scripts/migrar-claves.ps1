@@ -12,7 +12,11 @@ $ref = if ($prueba) { 'nvegmmpovtytrmdhgvlh' } else { 'oxfucatgikqbwowtgkow' }
 
 Write-Host "1/3 Leyendo las claves nuevas del proyecto $Entorno..."
 gh auth status | Out-Null
-$keys = supabase projects api-keys --project-ref $ref --reveal -o json | ConvertFrom-Json
+$ErrorActionPreference = 'Continue' # npm escribe avisos en stderr: se mira el código de salida
+$json = npx --yes supabase@3.8.0 projects api-keys --remote=$ref --reveal -o json 2>$null
+if ($LASTEXITCODE -ne 0) { throw 'No pude leer las claves (¿corriste npx supabase login?).' }
+$ErrorActionPreference = 'Stop'
+$keys = $json | ConvertFrom-Json
 $public = @($keys | Where-Object { $_.api_key -like 'sb_publishable_*' })
 $secret = @($keys | Where-Object { $_.api_key -like 'sb_secret_*' })
 if (-not $public.Count -or -not $secret.Count) {
@@ -20,7 +24,7 @@ if (-not $public.Count -or -not $secret.Count) {
 }
 $pub = (@($public | Where-Object { $_.name -eq 'default' }) + $public)[0].api_key
 $sec = (@($secret | Where-Object { $_.name -eq 'default' }) + $secret)[0].api_key
-if ($sec -match '[^A-Za-z0-9_\-]') { throw 'La clave secreta vino tapada: actualizá la CLI de Supabase (npm i -g supabase) y probá de nuevo.' }
+if ($sec -match '[^A-Za-z0-9_\-]') { throw 'La clave secreta vino tapada. Avisale a Claude.' }
 
 Write-Host '2/3 GitHub (compilaciones, copia de datos y aviso para que no se duerma)...'
 $varName = if ($prueba) { 'STAGING_SUPABASE_ANON_KEY' } else { 'EXPO_PUBLIC_SUPABASE_ANON_KEY' }

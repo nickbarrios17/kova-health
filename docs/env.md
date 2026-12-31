@@ -27,6 +27,8 @@ Por entorno, primero **prueba** y después **oficial**:
 6. Solo oficial: poner la clave pública nueva en `apps/watch/secrets.properties` y `apps/mobile/.env`, y reinstalar la app del reloj. **El reloj no se actualiza por aire**: si las viejas se apagan antes, deja de sincronizar.
 7. Cuando todos los teléfonos tengan la versión nueva, desactivar las viejas en el mismo panel. Se puede volver atrás. No tocar la clave JWT heredada (HS256).
 
+`config.toml` necesita la CLI de Supabase 3.8 o más nueva: usá `npx supabase@3.8.0 …`, o actualizá la instalada con `scoop update supabase`. `setup-releases.ps1` y `setup-staging.ps1` todavía guardan las claves viejas: si volvés a correrlos, corré después `migrar-claves.ps1`.
+
 Local values come from `supabase status`. Copy `.env.example` to `.env.local`, which is gitignored.
 
 Framework prefixes for Phase 5: Next.js exposes `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and Expo exposes `EXPO_PUBLIC_…`. **Only the URL and anon key** may get those prefixes.
