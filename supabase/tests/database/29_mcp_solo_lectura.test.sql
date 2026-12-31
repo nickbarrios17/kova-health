@@ -21,12 +21,13 @@ select is((
   where p.prosecdef and n.nspname in ('public', 'private')
     and has_function_privilege('authenticated', p.oid, 'EXECUTE')
     and p.prosrc ~* '\m(insert|update|delete)\M'
-    and p.prosrc !~ 'private\.assert_not_oauth\(\)'
-), 0::bigint, 'toda función security definer que escribe rechaza tokens OAuth');
+    and p.prosrc !~ 'private\.assert_(not_oauth|connector_edit)\(\)'
+), 0::bigint, 'toda función security definer que escribe rechaza tokens OAuth o pide el permiso de edición');
 
 select is((
   select count(*) from pg_policies where schemaname = 'storage' and cmd in ('INSERT', 'UPDATE', 'DELETE', 'ALL')
-), 0::bigint, 'Storage no tiene políticas de escritura para usuarios');
+    and coalesce(qual, '') || coalesce(with_check, '') !~* 'not .*is_oauth\(\)'
+), 0::bigint, 'toda política de escritura de Storage deja afuera a los tokens OAuth');
 
 insert into auth.users (id, instance_id, aud, role, email) values
   ('29292929-2929-4929-8929-292929292929', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'mcp@test.local');

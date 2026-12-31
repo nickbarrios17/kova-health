@@ -28,6 +28,14 @@ describe('findCatalogMatch', () => {
     expect(match('Hip thrust')).toBe('Hip thrust con barra');
     expect(match('Serrucho')).toBe('Remo con mancuerna a un brazo');
   });
+  it('names by joint action', () => {
+    expect(match('Extensión de codo en polea')).toBe('Extensión de tríceps en polea');
+    expect(match('Extension de codo en polea')).toBe('Extensión de tríceps en polea');
+    expect(match('Extensión de codos con cuerda')).toBe('Extensión de tríceps con cuerda');
+    expect(match('Extensión de rodilla')).toBe('Extensión de cuádriceps');
+    expect(match('Flexión de rodilla sentado')).toBe('Curl femoral sentado');
+    expect(match('Extensión de codo')).toBeNull(); // several fit
+  });
   it('null when unsure', () => {
     expect(match('Press')).toBeNull();
     expect(match('Ejercicio raro de la abuela')).toBeNull();

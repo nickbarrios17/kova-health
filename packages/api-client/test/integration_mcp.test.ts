@@ -195,6 +195,108 @@ describe.skipIf(!run)('Conector MCP (pila local)', () => {
     }
   });
 
+  it('con un token OAuth no se cambia la contraseña; un enlace de recuperación sí la cambia', async () => {
+    // Cuenta propia: cambiar la contraseña cierra las demás sesiones.
+    const u = createKovaClient({ url: URL!, anonKey: ANON! });
+    const email = `it-mcp-pw-${Date.now()}@kova.test`;
+    await u.auth.signUp(email, PASSWORD);
+    await u.auth.signIn(email, PASSWORD);
+    const o = await oauthToken(u);
+    const put = (token: string, body: unknown) => fetch(`${URL}/auth/v1/user`, {
+      method: 'PUT', headers: { apikey: ANON!, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    try {
+      const taken = await put(o.access, { password: 'robada-1234' });
+      expect(taken.status).toBeGreaterThanOrEqual(400);
+      const wrong = await put(o.access, { password: 'robada-1234', current_password: 'no-es-esta-1' });
+      expect(wrong.status).toBeGreaterThanOrEqual(400);
+      const c = createKovaClient({ url: URL!, anonKey: ANON! });
+      await c.auth.signIn(email, PASSWORD); // sigue siendo la de siempre
+
+      const link = await (await admin('generate_link', { method: 'POST', body: JSON.stringify({ type: 'recovery', email }) })).json();
+      const back = createKovaClient({ url: URL!, anonKey: ANON! });
+      const v = await back.supabase.auth.verifyOtp({ type: 'recovery', token_hash: link.hashed_token });
+      expect(v.error).toBeNull();
+      await back.auth.updatePassword('nueva-pass-1234');
+      await c.auth.signIn(email, 'nueva-pass-1234');
+      await c.account.delete();
+    } finally {
+      await o.cleanup();
+    }
+  });
+
+  it('entrenador: sin permiso no cambia nada; con permiso corrige, registra y deshace', async () => {
+    const o = await oauthToken(a.c);
+    const fails = async (name: string, args: Record<string, unknown>) => {
+      const r = await mcp(o.access, 'tools/call', { name, arguments: args });
+      expect(r.body.result.isError, name).toBe(true);
+      return r.body.result.content[0].text as string;
+    };
+    try {
+      const itemId = newId(), rutinaId = newId();
+      await a.c.nutrition.logFood({ id: itemId, local_date: today, slot: 'lunch', quantity: 1, name: 'Milanesa', kcal: 900, protein_g: 40, carbs_g: 50, fat_g: 60, estimated: true });
+      const cat = await a.c.exercises.catalog();
+      const id = (n: string) => cat.find((e) => e.name === n && e.owner_id == null)!.id;
+      await a.c.routines.save({ id: rutinaId, name: 'Pecho', notes: 'me molesta el hombro', schedule_days: [1], items: [
+        { exercise_id: id('Press de banca'), target_sets: 4, target_reps_min: 8, target_reps_max: 10, target_rest_s: 90, target_load_kg: 60, notes: 'lento' },
+        { exercise_id: id('Extensión de tríceps en polea'), target_sets: 3 },
+      ] });
+      const ses = await a.c.workouts.start({ id: newId(), routine_id: rutinaId });
+      const full = await a.c.workouts.get(ses.id) as { workout_session_exercises: Array<{ id: string }> };
+      await a.c.workouts.recordSet({ id: newId(), session_exercise_id: full.workout_session_exercises[0]!.id, set_index: 0, weight_kg: 600, reps: 8, set_type: 'working' });
+      await a.c.workouts.transition({ id: ses.id, action: 'complete' });
+      await a.c.workouts.updateNotes(ses.id, 'Dormí mal, me costó');
+
+      // Lee con detalle.
+      const [almuerzo] = await call(o.access, 'comidas', { desde: today });
+      expect(almuerzo).toMatchObject({ fecha: today, comida: 'almuerzo', alimentos: [{ id: itemId, nombre: 'Milanesa', kcal: 900, fuente: 'estimado' }] });
+      const com = await call(o.access, 'comentarios');
+      expect(com.entrenos).toEqual([{ fecha: today, entreno: 'Pecho', comentario: 'Dormí mal, me costó' }]);
+      expect(com.rutinas).toEqual([{ rutina: 'Pecho', comentario: 'me molesta el hombro' }]);
+      const [ent] = await call(o.access, 'entrenamientos', { desde: today, con_ids: true });
+      expect(ent.comentario).toBe('Dormí mal, me costó');
+      const busca = await call(o.access, 'buscar_ejercicio', { musculo: 'pecho', texto: 'mancuernas' });
+      expect(busca.ejercicios.map((e: { nombre: string }) => e.nombre)).toContain('Press de banca con mancuernas');
+
+      // Sin permiso, nada se mueve.
+      expect(await fails('corregir_comida', { id: itemId, kcal: 600, motivo: 'era al horno' })).toContain('Dejar que Claude edite');
+      const direct = createClient(URL!, ANON!, { global: { headers: { Authorization: `Bearer ${o.access}` } }, auth: { persistSession: false } });
+      expect((await direct.from('connector_settings').insert({ can_edit: true })).error?.code).toBe('42501');
+
+      await a.c.connector.setCanEdit(true);
+      const c1 = await call(o.access, 'corregir_comida', { id: itemId, kcal: 600, motivo: 'era al horno' });
+      expect(c1).toMatchObject({ hecho: 'Milanesa: 900 → 600 kcal', antes: { kcal: 900 }, despues: { kcal: 600, data_source: 'estimated' } });
+      await call(o.access, 'corregir_serie', { id: ent.ejercicios[0].series[0].id, kg: 60, motivo: 'un cero de más' });
+      await call(o.access, 'agregar_comida', { fecha: today, comida: 'cena', nombre: 'Sopa', kcal: 200, proteina_g: 8, carbos_g: 30, grasa_g: 5, motivo: 'se la olvidó' });
+      expect(await fails('cambiar_ejercicio', { rutina_id: rutinaId, sacar: 'Press de banca', poner: 'Press inventado', motivo: 'hombro' })).toContain('No hay un ejercicio');
+      const c2 = await call(o.access, 'cambiar_ejercicio', { rutina_id: rutinaId, sacar: 'press de banca', poner: 'Press de banca con mancuernas', reps_min: 10, reps_max: 12, motivo: 'cuidar el hombro' });
+      expect(c2.hecho).toBe('Pecho: Press de banca → Press de banca con mancuernas');
+      const [rut] = await call(o.access, 'rutinas');
+      expect(rut.ejercicios).toMatchObject([
+        { nombre: 'Press de banca con mancuernas', series: 4, reps_min: 10, reps_max: 12, descanso_s: 90, kg: null, notas: null },
+        { nombre: 'Extensión de tríceps en polea', series: 3 },
+      ]);
+      await call(o.access, 'guardar_rutina', { nombre: 'Pierna', dias: [3], ejercicios: [{ ejercicio: 'prensa de piernas', series: 4, reps_min: 10, reps_max: 12, kg: 100 }], motivo: 'faltaba pierna' });
+
+      // La app ve lo mismo, con el registro, y puede deshacer.
+      const day0 = await a.c.nutrition.day(today) as Array<{ slot: string; meal_items: Array<{ name: string; kcal: number }> }>;
+      expect(day0.flatMap((m) => m.meal_items.map((i) => [i.name, Number(i.kcal)]))).toEqual(expect.arrayContaining([['Milanesa', 600], ['Sopa', 200]]));
+      const cambios = await a.c.connector.changes();
+      expect(cambios).toHaveLength(5);
+      expect(cambios.at(-1)).toMatchObject({ title: 'Milanesa: 900 → 600 kcal', reason: 'era al horno', undone_at: null });
+      await a.c.connector.undo(cambios.at(-1)!.id);
+      await call(o.access, 'deshacer_cambio', { cambio_id: c2.cambio_id });
+      const back = await call(o.access, 'rutinas');
+      expect(back.find((r: { nombre: string }) => r.nombre === 'Pecho').ejercicios[0]).toMatchObject({ nombre: 'Press de banca', kg: 60, notas: 'lento' });
+      expect((await call(o.access, 'comidas', { desde: today }))[0].alimentos[0].kcal).toBe(900);
+
+      await a.c.connector.setCanEdit(false);
+      expect(await fails('quitar_comida', { id: itemId, motivo: 'prueba' })).toContain('apagada');
+    } finally {
+      await o.cleanup();
+    }
+  }, 30_000);
+
   it('revocar el acceso corta el token y el refresh', async () => {
     const o = await oauthToken(a.c);
     try {

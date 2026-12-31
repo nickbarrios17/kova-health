@@ -77,13 +77,19 @@ La meta es una **estimación**, no una indicación médica. Para cambiarla despu
 - Teléfono: **Progreso → Cuenta → Cerrar sesión**.
 - Reloj: en Inicio, **Cerrar sesión**. Si había un entreno a medias, se descarta del reloj; lo ya enviado queda guardado.
 
+### Fotos de progreso
+En **Progreso → Fotos de progreso** sacás o elegís una foto de frente, de perfil o de espalda. Con dos o más del mismo ángulo ves «antes y después», y podés elegir qué fechas comparar. Son privadas: solo las ves vos. Se borran de a una, y todas si borrás la cuenta. La descarga de datos trae las fechas, no las imágenes.
+
+### Claude como entrenador
+Si conectaste Claude a tu cuenta, en **Ajustes → Claude como entrenador** decidís si puede editar. Prendido, le podés pedir «revisá las calorías de ayer», «cambiame el press por algo que no me moleste el hombro» o «¿qué ves en mis comentarios?». Cada cambio aparece ahí con su motivo y se deshace con un toque.
+
 ### Borrar la cuenta
 Teléfono: **Progreso → Cuenta → Borrar mi cuenta y mis datos** → confirmar. Se borran **para siempre** la cuenta y todo lo registrado. No se puede deshacer.
 
 ### Tus datos
 - Son privados: cada consulta va con tu sesión y la base de datos solo devuelve tus filas.
 - Se guardan en Supabase (región São Paulo).
-- Puedes pedir una **copia completa** de tus datos en formato JSON (función `export_my_data`; la pantalla para descargarla llegará a la web).
+- **Copia completa:** en el teléfono, **Ajustes → Cuenta → Descargar mis datos** guarda un archivo JSON con todo lo tuyo en la carpeta que elijas.
 
 ---
 
@@ -265,7 +271,6 @@ Cosas que solo puedes hacer tú, porque requieren tu cuenta, tu dispositivo o un
 
 Lo que **todavía no está construido** (para que no te sorprenda):
 - Editor de rutinas y de hábitos avanzados en la app (crear, reordenar, horarios semanales).
-- Pantalla de exportación de datos en la web.
 - App de iPhone y HealthKit (no se puede compilar iOS desde Windows).
 - Pagos y funciones premium (la base de permisos ya existe, sin proveedor de cobro).
 - Modelo de «Preparación» y la parte del Coach con IA (Gemini), que el diseño deja para fases posteriores.

@@ -134,7 +134,9 @@ jobs:
           apk=apps/mobile/android/app/build/outputs/apk/release/app-release.apk
           base="$EXPO_PUBLIC_SUPABASE_URL/storage/v1/object"
           ls -l "$apk"
-          up() { curl -sS --fail-with-body -X POST "$base/releases/$1" -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
+          # A new secret key (sb_secret_…) goes only in apikey; a legacy one is also a Bearer token.
+          auth=(-H "apikey: $SERVICE_KEY"); case "$SERVICE_KEY" in sb_*) ;; *) auth+=(-H "Authorization: Bearer $SERVICE_KEY") ;; esac
+          up() { curl -sS --fail-with-body -X POST "$base/releases/$1" "${auth[@]}" \
             -H "x-upsert: true" -H "Content-Type: $2" -H "Cache-Control: no-cache" --data-binary "@$3"; }
           up "android/$APK_PREFIX-$CODE.apk" application/vnd.android.package-archive "$apk"
           jq -n --argjson code "$CODE" --arg name "$NAME" --arg runtime "$RUNTIME" --arg notes "${MESSAGE%%$'\n'*}" \

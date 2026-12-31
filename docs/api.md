@@ -39,7 +39,7 @@ All clients call Supabase (PostgREST + RPC) **with the signed-in user's JWT**. A
 | `record_observations(p_rows)` | Batch of ≤ 500 health observations. Returns how many were new. | `id` and (`source`, `external_id`) |
 | `daily_summaries(p_from, p_to)` | One row per day (≤ 93 days), computed from source records | read-only |
 | `complete_onboarding(p_display_name, p_birth_year, p_height_cm, p_sex, p_activity_level, p_weight_goal, p_goal_pace, p_weight_kg, p_measurement_id, p_kcal, p_protein_g, p_carbs_g, p_fat_g, p_is_estimated, p_time_zone)` | Mandatory first run: saves the profile, the starting weight and the nutrition target from the local today, and sets `onboarding_state = 'done'`. Calling it again recalculates. | `p_measurement_id`; same-day target is replaced |
-| `export_my_data()` | Full JSON export of the caller's data (`vida-export/3`, every user table) | read-only |
+| `export_my_data()` | Full JSON export of the caller's data (`vida-export/4`: every `public` table with a `user_id`, found on its own, plus the ones related another way; test 32 fails if a new table is left out) | read-only |
 | `has_entitlement(p_code)` | Server-side premium check | read-only |
 
 All RPCs are `security invoker`: they run as the caller, under RLS.

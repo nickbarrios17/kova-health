@@ -8,6 +8,7 @@ import { Barbell, Fire, Lightbulb, PersonSimpleTaiChi, TrendUp, Warning, X } fro
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { kova } from '../client';
+import { SessionNote } from '../SessionNote';
 import { c, rad } from '../theme';
 import { useAsync } from '../useAsync';
 import type { Summary } from '../workout';
@@ -134,6 +135,7 @@ export function SessionCoach({ session, onClose }: { session: { id: string; name
                   </Row>
                 ))}
               </View>
+              <SessionNote sessionId={session.id} />
               <WorkoutCoachCard summary={{ sessionId: session.id, date: session.date, detail: q.data! }} />
             </>
           ) : <T size={14} color={c.n400}>Esta sesión no tiene series guardadas para analizar.</T>}

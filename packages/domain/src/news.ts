@@ -20,6 +20,16 @@ export interface NewsDay {
 
 export const NEWS: NewsDay[] = [
   {
+    date: '2026-12-31',
+    items: [
+      { title: 'Fotos de progreso', body: 'En Progreso → Fotos de progreso guardás fotos de frente, de perfil y de espalda, y comparás dos fechas lado a lado. Son privadas: solo las ves vos, ni tu coach, ni tus amigos, ni Claude.' },
+      { title: 'Comentá tus entrenos', body: 'Al terminar una sesión, o al tocarla en el Historial, podés anotar cómo te fue: si dormiste mal, si algo te molestó, si quedaste con resto.' },
+      { title: 'Claude como entrenador', body: 'Si conectaste Claude a tu cuenta, ahora puede leer tus comentarios y, si lo prendés en Ajustes → Claude como entrenador, corregir comidas y series y cambiar ejercicios de tus rutinas. Ves cada cambio con su motivo y lo deshacés con un toque.' },
+      { title: 'Descargá tus datos', body: 'En Ajustes → Cuenta → Descargar mis datos guardás un archivo con todo lo que cargaste en Kova: entrenos, comidas, planes, listas, hábitos, medidas y metas.' },
+      { title: 'Modelo 3D en más ejercicios propios', body: 'Los ejercicios que creaste con nombres como «Extensión de codo en polea» o «Flexión de rodilla» ahora encuentran su modelo 3D y sus instrucciones.' },
+    ],
+  },
+  {
     date: '2026-12-28',
     items: [
       { title: 'Recordatorios de tus metas', body: 'En Progreso → Metas 2027 → Recordatorios elegís cuáles querés y a qué hora: el diario, el de racha en riesgo, el de la semana de revancha y el resumen del domingo. Llega uno por día como mucho, y podés marcar la meta desde el aviso sin abrir la app.' },
