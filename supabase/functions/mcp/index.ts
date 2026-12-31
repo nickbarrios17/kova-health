@@ -1732,6 +1732,20 @@ function createPhotos({ sb, call, uid }) {
       const byPath = new Map(urls.map((u) => [u.path, u.error ? null : u.signedUrl]));
       return rows2.map((r) => ({ ...r, url: byPath.get(`${me}/${r.id}`) ?? null }));
     },
+    /** Lo que necesita el recordatorio: la última foto y las mediciones de esa semana y de las últimas tres. */
+    reminderData: async (today) => {
+      const me = await uid();
+      const [photo, profile] = await Promise.all([
+        call(sb.from("progress_photos").select("taken_on").order("taken_on", { ascending: false }).limit(1)),
+        call(sb.from("profiles").select("weight_goal").eq("id", me))
+      ]);
+      const lastPhoto = photo[0]?.taken_on ?? null, goal = profile[0]?.weight_goal ?? null;
+      if (!lastPhoto) return { lastPhoto, goal, rows: [] };
+      const between = (from, to) => call(sb.from("body_measurements").select("metric, local_date, value").in("metric", ["weight_kg", "body_fat_pct", "muscle_mass_kg"]).eq("user_id", me).eq("is_estimated", false).is("deleted_at", null).gte("local_date", from).lte("local_date", to).order("local_date", { ascending: false }).limit(500));
+      const split = addDays2(lastPhoto, 7), recent = addDays2(today, -21);
+      const rows2 = await Promise.all([between(addDays2(lastPhoto, -7), split), between(recent > split ? recent : addDays2(split, 1), today)]);
+      return { lastPhoto, goal, rows: rows2.flat().map((r) => ({ ...r, value: Number(r.value) })) };
+    },
     /** `jpeg` ya viene comprimido y sin EXIF. */
     add: async (p) => {
       const me = await uid();

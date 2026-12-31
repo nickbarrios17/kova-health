@@ -7,6 +7,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 import { applyReminders, onAction } from './avisos';
+import { clearPhotoReminders } from './fotosAviso';
 import { kova } from './client';
 import { clearSnapshot, flushFor, loadSnapshot, markOutside, onSnapshot, saveSnapshot, snapshotToday } from './metasFuera';
 import { MARK, updateWidgets, widgetView } from './widgets';
@@ -55,5 +56,9 @@ if (Platform.OS === 'android') {
   });
   Notifications.registerTaskAsync(TASK).catch((e) => console.warn('[kova] tarea de avisos:', String(e).slice(0, 200)));
 
-  kova.supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') clearSnapshot().catch(() => undefined); });
+  kova.supabase.auth.onAuthStateChange((event) => { 
+    if (event !== 'SIGNED_OUT') return;
+    clearSnapshot().catch(() => undefined);
+    clearPhotoReminders().catch(() => undefined);
+  });
 }

@@ -208,6 +208,18 @@ export function Seg<V extends string>({ options, value, onChange, label, stretch
   );
 }
 
+export function SwitchRow({ name, text, on, disabled, onPress }: { name: string; text: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable disabled={disabled} onPress={onPress} accessibilityRole="switch" accessibilityState={{ checked: on, disabled: !!disabled }} accessibilityLabel={name + '. ' + text}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 }}>
+      <View style={{ flex: 1 }}><T size={15} w="medium">{name}</T><T size={13} color={c.n400}>{text}</T></View>
+      <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? c.accent : c.chartEmpty, alignItems: on ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: on ? c.bg : c.n400 }} />
+      </View>
+    </Pressable>
+  );
+}
+
 export function Row({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]}>{children}</View>;
 }

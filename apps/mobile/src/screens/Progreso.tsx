@@ -21,15 +21,15 @@ import { useReportTarget } from '../report';
 
 const ORDER: MetricKey[] = ['training', 'weight', 'food', 'sleep', 'steps', 'mood', 'habits', 'heart'];
 
-export function Progreso({ start = 'datos' }: { start?: 'datos' | 'metas' }) {
+export function Progreso({ start = 'datos' }: { start?: 'datos' | 'metas' | 'fotos' }) {
   const { prefs } = useSession();
   const units = prefs!.weight_unit;
   const today = localDate(new Date(), prefs!.time_zone);
   const [range, setRange] = useState<'30' | '90'>('30');
-  const [view, setView] = useState<'datos' | 'metas'>(start);
+  const [view, setView] = useState<'datos' | 'metas'>(start === 'metas' ? 'metas' : 'datos');
   const [open, setOpen] = useState<MetricKey | null>(null);
   const [settings, setSettings] = useState(false);
-  const [photos, setPhotos] = useState(false);
+  const [photos, setPhotos] = useState(start === 'fotos');
   useReportTarget('progreso');
 
   const q = useAsync(async () => {
