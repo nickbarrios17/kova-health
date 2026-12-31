@@ -13,6 +13,9 @@ const check = process.argv.includes('--check');
 const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
 const SUPABASE_JS = lock.packages['node_modules/@supabase/supabase-js']?.version;
 if (!SUPABASE_JS) throw new Error('No encontré @supabase/supabase-js en package-lock.json');
+// zod también queda afuera: una sola copia para el conector y los paquetes, y un archivo tres veces más chico.
+const ZOD = Object.entries(lock.packages).find(([k, v]) => k.endsWith('node_modules/zod') && v.version.startsWith('4.'))?.[1].version;
+if (!ZOD) throw new Error('No encontré zod en package-lock.json');
 const banner = '// GENERADO por scripts/build-functions.mjs desde supabase/functions-src: no editar a mano.\n';
 let stale = [];
 
@@ -26,7 +29,7 @@ for (const name of readdirSync(SRC)) {
     platform: 'neutral',
     target: 'es2022',
     mainFields: ['module', 'main'],
-    alias: { '@supabase/supabase-js': `npm:@supabase/supabase-js@${SUPABASE_JS}` },
+    alias: { '@supabase/supabase-js': `npm:@supabase/supabase-js@${SUPABASE_JS}`, zod: `npm:zod@${ZOD}` },
     external: ['npm:*', 'jsr:*'],
     banner: { js: banner },
     write: false,

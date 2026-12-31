@@ -15,7 +15,7 @@ revoke all on private.rate_limits from public, anon, authenticated;
 
 -- Suma un pedido a cada clave en un solo paso (dos pedidos a la vez no se pisan). Devuelve 0 si está
 -- permitido, o cuántos segundos faltan. Solo la llaman las Edge Functions, con la clave secreta.
-create function public.take_rate_limit(p_keys text[], p_limits integer[], p_windows integer[]) returns integer
+create function private.take_rate_limit(p_keys text[], p_limits integer[], p_windows integer[]) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
   v_wait integer := 0;
@@ -40,8 +40,11 @@ begin
   end loop;
   return v_wait;
 end $$;
-revoke all on function public.take_rate_limit(text[], integer[], integer[]) from public, anon, authenticated;
-grant execute on function public.take_rate_limit(text[], integer[], integer[]) to service_role;
+create function public.take_rate_limit(p_keys text[], p_limits integer[], p_windows integer[]) returns integer
+language sql security invoker set search_path = '' as $$ select private.take_rate_limit(p_keys, p_limits, p_windows) $$;
+revoke all on function private.take_rate_limit(text[], integer[], integer[]), public.take_rate_limit(text[], integer[], integer[]) from public, anon, authenticated;
+grant usage on schema private to service_role;
+grant execute on function private.take_rate_limit(text[], integer[], integer[]), public.take_rate_limit(text[], integer[], integer[]) to service_role;
 
 -- ── 2. Administración: nunca con el token de una aplicación conectada ───────
 create or replace function private.is_admin() returns boolean

@@ -304,20 +304,6 @@ export function ReadinessRing({ size = 64 }: { size?: number }) {
   );
 }
 
-/** Seven-day mini bars: today in accent (or its state colour), others chart-muted, no data a 2 dp mark. */
-export function MiniBars({ values, todayColor = c.accent, label }: { values: Array<number | null>; todayColor?: string; label: string }) {
-  const max = Math.max(...values.map((v) => v ?? 0), 0);
-  return (
-    <View accessible accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 30 }}>
-      {values.map((v, i) => {
-        const today = i === values.length - 1;
-        const h = v == null || max === 0 ? 2 : Math.max(4, Math.round((v / max) * 30));
-        return <View key={i} style={{ width: 8, height: h, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: v == null ? c.raised : today ? todayColor : c.chartMuted }} />;
-      })}
-    </View>
-  );
-}
-
 /**
  * How much of this window the keyboard covers, in px (0 when closed or on the web). Android draws the
  * app edge to edge, so the system no longer shrinks the window for the keyboard: screens and sheets

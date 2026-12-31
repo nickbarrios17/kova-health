@@ -7,7 +7,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createKovaClient } from '@kova/api-client';
 import { McpServer, createMcpHandler } from 'npm:@modelcontextprotocol/server@2.6.0';
-import { z } from 'npm:zod@4.3.6';
+import { z } from 'zod';
 import { publicKey } from '../../functions/_shared/keys.ts';
 import { createCoachTools, TURNOS, type Turno } from './coach.ts';
 import { addDays, createTools, ErrorDeEntrada, MAX_DIAS } from './tools.ts';
@@ -32,7 +32,7 @@ function publicUrls() {
 }
 
 const Motivo = z.string().min(3).max(300).describe('Por qué se cambia, en una frase. La persona lo ve en la app.');
-const Id = z.string().uuid();
+const Id = z.guid();
 const Comida = z.enum(Object.keys(TURNOS) as [Turno, ...Turno[]]);
 const Kcal = z.number().min(0).max(20000), Gramos = z.number().min(0).max(2000);
 const Estimado = z.boolean().default(true).describe('true si los números son una estimación tuya; false si salen de una etiqueta, una balanza o un dato que dio la persona.');

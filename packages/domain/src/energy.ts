@@ -289,7 +289,7 @@ export const OnboardingSchema = z
     activity: ActivityLevelSchema,
     goal: WeightGoalSchema,
     pace: GoalPaceSchema.nullable(),
-    measurementId: z.string().uuid(),
+    measurementId: z.guid(),
     kcal: z.number().int().min(800).max(10000),
     proteinG: z.number().int().min(0).max(1000),
     carbsG: z.number().int().min(0).max(1500),
