@@ -6975,6 +6975,8 @@ function createCoachTools(sb) {
     async comidas(desde, hasta) {
       rango(desde, hasta);
       const ms = await todas((a, b) => sb.from("meals").select("id, local_date, slot, notes").is("deleted_at", null).gte("local_date", desde).lte("local_date", hasta).order("local_date").order("id").range(a, b));
+      const orden = Object.values(TURNOS);
+      ms.sort((x, y) => String(x.local_date).localeCompare(String(y.local_date)) || orden.indexOf(String(x.slot)) - orden.indexOf(String(y.slot)));
       const items = [];
       for (let i = 0; i < ms.length; i += 100) {
         const ids = ms.slice(i, i + 100).map((m) => String(m.id));
