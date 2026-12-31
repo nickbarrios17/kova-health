@@ -78,7 +78,7 @@ La meta es una **estimación**, no una indicación médica. Para cambiarla despu
 - Reloj: en Inicio, **Cerrar sesión**. Si había un entreno a medias, se descarta del reloj; lo ya enviado queda guardado.
 
 ### Fotos de progreso
-En **Progreso → Fotos de progreso** sacás o elegís una foto de frente, de perfil o de espalda. Con dos o más del mismo ángulo ves «antes y después», y podés elegir qué fechas comparar. Son privadas: solo las ves vos. Se borran de a una, y todas si borrás la cuenta. La descarga de datos trae las fechas, no las imágenes.
+En **Progreso → Fotos de progreso** sacás una foto de frente, de perfil o de espalda, o elegís varias juntas de la galería y marcás el ángulo de cada una. Con dos o más del mismo ángulo ves «antes y después», y podés elegir qué fechas comparar. Son privadas: solo las ves vos. Se borran de a una, y todas si borrás la cuenta. La descarga de datos trae las fechas, no las imágenes.
 
 ### Claude como entrenador
 Si conectaste Claude a tu cuenta, en **Ajustes → Claude como entrenador** decidís si puede editar. Prendido, le podés pedir «revisá las calorías de ayer», «cambiame el press por algo que no me moleste el hombro» o «¿qué ves en mis comentarios?». Cada cambio aparece ahí con su motivo y se deshace con un toque.

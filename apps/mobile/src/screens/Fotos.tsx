@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Image, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useBack } from '../back';
 import { kova } from '../client';
-import { elegirFoto } from '../fotoProgreso';
+import { elegirFotos, type FotoElegida } from '../fotoProgreso';
 import { useReportTarget } from '../report';
 import { useSession } from '../session';
 import { c, rad } from '../theme';
@@ -20,7 +20,6 @@ const short = (d: string) => Number(d.slice(8)) + '/' + Number(d.slice(5, 7)) + 
 
 export function Fotos({ onClose }: { onClose: () => void }) {
   const { prefs } = useSession();
-  useBack(true, onClose);
   useReportTarget('progreso');
   const q = useAsync(() => kova.photos.list(), []);
   const [pose, setPose] = useState<Pose>('front');
@@ -28,7 +27,10 @@ export function Fotos({ onClose }: { onClose: () => void }) {
   const [picked, setPicked] = useState<{ before?: string; after?: string }>({});
   const [side, setSide] = useState<'before' | 'after'>('after');
   const [removing, setRemoving] = useState<ProgressPhoto | null>(null);
-  const [busy, setBusy] = useState<null | 'camera' | 'gallery' | 'remove'>(null);
+  const [busy, setBusy] = useState<null | 'camera' | 'gallery' | 'save' | 'remove'>(null);
+  // Varias elegidas a la vez: se marca el ángulo de cada una antes de guardarlas.
+  const [batch, setBatch] = useState<Array<FotoElegida & { id: string; pose: Pose }>>([]);
+  useBack(true, () => { if (!batch.length) onClose(); else if (busy == null) setBatch([]); });
   const [error, setError] = useState<string | null>(null);
 
   const act = async (kind: NonNullable<typeof busy>, fn: () => Promise<unknown>) => {
@@ -38,19 +40,34 @@ export function Fotos({ onClose }: { onClose: () => void }) {
       await fn();
     } catch (e) {
       setError(e instanceof KovaError
-        ? e.code === 'RATE_LIMITED' ? 'Llegaste al máximo de 300 fotos. Borrá alguna para sumar otra.' : e.message
+        ? e.code === 'RATE_LIMITED' ? 'Llegaste al máximo de 300 fotos. Borrá alguna para sumar otra.' : e.code === 'NETWORK' ? 'Sin conexión. Probá de nuevo cuando vuelva.' : e.message
         : 'Algo salió mal. Probá de nuevo.');
     } finally {
       setBusy(null);
     }
   };
   const add = (fromCamera: boolean) => act(fromCamera ? 'camera' : 'gallery', async () => {
-    const jpeg = await elegirFoto(fromCamera);
-    if (!jpeg) return;
-    await kova.photos.add({ id: newId(), taken_on: localDate(new Date(), prefs!.time_zone), pose, jpeg });
-    setPicked({});
-    q.reload();
+    const fotos = await elegirFotos(fromCamera);
+    if (!fotos.length) return;
+    // El primer ángulo es el que está abierto; los demás siguen en orden.
+    const first = POSES.findIndex(([k]) => k === pose);
+    const items = fotos.map((f, i) => ({ ...f, id: newId(), pose: POSES[(first + i) % POSES.length]![0] }));
+    if (items.length > 1) setBatch(items);
+    else await save(items);
   });
+  const save = async (items: typeof batch) => {
+    const taken_on = localDate(new Date(), prefs!.time_zone);
+    try {
+      for (const { id, pose: p, jpeg } of items) {
+        await kova.photos.add({ id, taken_on, pose: p, jpeg });
+        // Si una falla, quedan en pantalla solo las que faltan.
+        setBatch((b) => b.filter((x) => x.id !== id));
+      }
+    } finally {
+      setPicked({});
+      q.reload();
+    }
+  };
   const remove = (p: ProgressPhoto) => act('remove', async () => {
     setRemoving(null);
     await kova.photos.remove(p.id);
@@ -61,6 +78,30 @@ export function Fotos({ onClose }: { onClose: () => void }) {
   const list = (q.data ?? []).filter((p) => p.pose === pose);
   const before = list.find((p) => p.id === picked.before) ?? list.at(-1);
   const after = list.find((p) => p.id === picked.after) ?? list[0];
+
+  if (batch.length) {
+    return (
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }}>
+        <T size={22} w="medium">¿Qué ángulo es cada una?</T>
+        {batch.map((f, i) => (
+          <Row key={f.id} style={{ gap: 12 }}>
+            <Image source={{ uri: f.uri }} resizeMode="cover" accessibilityLabel={'Foto ' + (i + 1)} style={{ width: 72, height: 96, borderRadius: rad.card, backgroundColor: c.surface }} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Seg stretch label={'Ángulo de la foto ' + (i + 1)} options={POSES} value={f.pose} onChange={(p) => setBatch((b) => b.map((x) => (x.id === f.id ? { ...x, pose: p } : x)))} />
+              <Pressable onPress={() => setBatch((b) => b.filter((x) => x.id !== f.id))} disabled={busy != null} hitSlop={6} accessibilityRole="button" accessibilityLabel={'Quitar la foto ' + (i + 1)} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
+                <T size={13} color={c.n400}>Quitar</T>
+              </Pressable>
+            </View>
+          </Row>
+        ))}
+        {error ? <Notice tone="warn" text={error} /> : null}
+        <Row style={{ gap: 8 }}>
+          <Button variant="secondary" label="Cancelar" disabled={busy != null} onPress={() => { setBatch([]); setError(null); }} style={{ flex: 1 }} />
+          <Button label={batch.length === 1 ? 'Guardar foto' : 'Guardar ' + batch.length + ' fotos'} busy={busy === 'save'} disabled={busy != null} onPress={() => act('save', () => save(batch))} style={{ flex: 1 }} />
+        </Row>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} refreshControl={<RefreshControl refreshing={q.loading} onRefresh={q.reload} tintColor={c.accent} />}>
@@ -75,7 +116,7 @@ export function Fotos({ onClose }: { onClose: () => void }) {
       {error ? <Notice tone="warn" text={error} /> : null}
       <Row style={{ gap: 8 }}>
         {Platform.OS !== 'web' ? <Button label="Sacar foto" icon={Camera} busy={busy === 'camera'} disabled={busy != null} onPress={() => add(true)} style={{ flex: 1 }} /> : null}
-        <Button variant={Platform.OS === 'web' ? 'primary' : 'secondary'} label="Elegir foto" icon={ImageIcon} busy={busy === 'gallery'} disabled={busy != null} onPress={() => add(false)} style={{ flex: 1 }} />
+        <Button variant={Platform.OS === 'web' ? 'primary' : 'secondary'} label="Elegir fotos" icon={ImageIcon} busy={busy === 'gallery'} disabled={busy != null} onPress={() => add(false)} style={{ flex: 1 }} />
       </Row>
 
       {q.loading && !q.data ? <Loading /> : q.error ? <ErrorNote message={q.error} onRetry={q.reload} /> : !list.length ? (
