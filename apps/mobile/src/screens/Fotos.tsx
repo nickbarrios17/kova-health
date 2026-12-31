@@ -10,11 +10,11 @@ import { elegirFotos, type FotoElegida } from '../fotoProgreso';
 import { useReportTarget } from '../report';
 import { useSession } from '../session';
 import { c, rad } from '../theme';
-import { Button, Confirm, Empty, ErrorNote, Loading, Notice, Row, Seg, T } from '../ui';
+import { Button, Chip, Confirm, Empty, ErrorNote, Loading, Notice, Row, Seg, T } from '../ui';
 import { useAsync } from '../useAsync';
 
 type Pose = ProgressPhoto['pose'];
-const POSES: Array<[Pose, string]> = [['front', 'Frente'], ['side', 'Perfil'], ['back', 'Espalda']];
+const POSES: Array<[Pose, string]> = [['front', 'Frente'], ['side', 'Perfil izq.'], ['side_right', 'Perfil der.'], ['back', 'Espalda']];
 const when = (d: string) => dayMonth(d) + ' ' + d.slice(0, 4);
 const short = (d: string) => Number(d.slice(8)) + '/' + Number(d.slice(5, 7)) + '/' + d.slice(2, 4);
 
@@ -87,7 +87,12 @@ export function Fotos({ onClose }: { onClose: () => void }) {
           <Row key={f.id} style={{ gap: 12 }}>
             <Image source={{ uri: f.uri }} resizeMode="cover" accessibilityLabel={'Foto ' + (i + 1)} style={{ width: 72, height: 96, borderRadius: rad.card, backgroundColor: c.surface }} />
             <View style={{ flex: 1, gap: 4 }}>
-              <Seg stretch label={'Ángulo de la foto ' + (i + 1)} options={POSES} value={f.pose} onChange={(p) => setBatch((b) => b.map((x) => (x.id === f.id ? { ...x, pose: p } : x)))} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {POSES.map(([k, label]) => (
+                  <Chip key={k} label={label} selected={f.pose === k} disabled={busy != null} accessibilityLabel={'Foto ' + (i + 1) + ': ' + label}
+                    onPress={() => setBatch((b) => b.map((x) => (x.id === f.id ? { ...x, pose: k } : x)))} />
+                ))}
+              </View>
               <Pressable onPress={() => setBatch((b) => b.filter((x) => x.id !== f.id))} disabled={busy != null} hitSlop={6} accessibilityRole="button" accessibilityLabel={'Quitar la foto ' + (i + 1)} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
                 <T size={13} color={c.n400}>Quitar</T>
               </Pressable>

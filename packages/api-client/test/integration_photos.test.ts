@@ -44,6 +44,12 @@ describe.skipIf(!URL || !ANON || !SECRET)('Fotos de progreso (pila local)', () =
       await expect(a.photos.add({ id: newId(), taken_on: '2026-12-31', pose: 'side', jpeg: new ArrayBuffer(11 * 1024 * 1024) })).rejects.toBeTruthy();
       expect(await a.photos.list()).toHaveLength(2);
 
+      // El perfil derecho va aparte del izquierdo.
+      const der = newId();
+      await a.photos.add({ id: der, taken_on: '2026-12-30', pose: 'side_right', jpeg: jpeg() });
+      expect((await a.photos.list()).find((p) => p.id === der)?.pose).toBe('side_right');
+      await a.photos.remove(der);
+
       await a.photos.remove(p1);
       expect((await a.photos.list()).map((p) => p.id)).toEqual([p2]);
       expect((await admin.list(me)).data!.map((f) => f.name)).toEqual([p2]);

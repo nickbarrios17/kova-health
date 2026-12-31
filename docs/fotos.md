@@ -1,6 +1,6 @@
 # Fotos de progreso
 
-- Tabla `progress_photos` (fecha y ángulo: `front`, `side`, `back`) y bucket privado `progress-photos`, archivo en `<user_id>/<id>`.
+- Tabla `progress_photos` (fecha y ángulo: `front`, `side` = perfil izquierdo, `side_right` = perfil derecho, `back`) y bucket privado `progress-photos`, archivo en `<user_id>/<id>`.
 - Solo las ve su dueño. No hay lectura para coaches ni amigos, y los tokens OAuth (Claude) no ven ni la tabla ni los archivos.
 - Subir: primero la fila y después el archivo (la política de Storage pide que la fila exista). Si el archivo falla, se borra la fila.
 - Borrar: primero el archivo y después la fila. `delete-account` vacía la carpeta antes de borrar la cuenta.

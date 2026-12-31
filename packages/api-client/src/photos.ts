@@ -1,7 +1,8 @@
 /** Fotos de progreso (docs/fotos.md): privadas, solo del dueño. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type PhotoPose = 'front' | 'side' | 'back';
+/** `side` es el perfil izquierdo. */
+export type PhotoPose = 'front' | 'side' | 'side_right' | 'back';
 export interface ProgressPhoto {
   id: string;
   taken_on: string;
